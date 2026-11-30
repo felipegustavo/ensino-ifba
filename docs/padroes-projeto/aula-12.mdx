@@ -1,0 +1,210 @@
+---
+id: aula-12-decorator
+title: "Aula 12 — Decorator"
+sidebar_label: "Aula 12 — Decorator"
+description: "Composição de comportamentos com Decorator, exemplo completo em Java e comparação com Proxy, Adapter e Facade."
+---
+
+# Decorator
+
+## 1. Problema: combinar recursos opcionais em avisos
+
+Um portal acadêmico apresenta avisos aos estudantes. Alguns avisos precisam apenas do texto; outros recebem um cabeçalho institucional, uma assinatura da coordenação ou os dois recursos.
+
+Criar uma subclasse para cada combinação levaria a classes como `AvisoComCabecalho`, `AvisoComAssinatura` e `AvisoComCabecalhoEAssinatura`. A chegada de novos recursos aumentaria a quantidade de combinações que precisaríamos representar e manter.
+
+Também poderíamos colocar todas as opções e condicionais na classe do aviso, mas ela passaria a concentrar a implementação de cada recurso. Queremos acrescentar comportamentos de forma independente e escolher suas combinações ao montar os objetos.
+
+**Pergunta:** como acrescentar cabeçalho e assinatura a um aviso sem alterar sua classe nem criar uma subclasse para cada combinação?
+
+## 2. Intenção do padrão
+
+**Decorator**, ou decorador, é um padrão estrutural que acrescenta responsabilidades a um objeto dinamicamente, oferecendo uma alternativa flexível à herança para estender comportamentos.
+
+O decorador implementa a mesma interface do objeto envolvido e mantém uma referência para ele. Ao receber uma chamada, pode delegar a operação e acrescentar comportamento antes, depois ou sobre o resultado. Como ambos seguem o mesmo contrato, um decorador também pode envolver outro decorador.
+
+| Composição | Resultado esperado |
+|---|---|
+| Aviso simples | Apenas o texto |
+| Cabeçalho envolvendo aviso simples | Cabeçalho seguido do texto |
+| Assinatura envolvendo aviso simples | Texto seguido da assinatura |
+| Assinatura envolvendo cabeçalho e aviso simples | Cabeçalho, texto e assinatura |
+
+Na aula anterior, Proxy controlava o acesso à apostila e o momento de sua criação. Aqui, o objetivo é combinar responsabilidades adicionais em um objeto que continua sendo utilizado pelo mesmo contrato.
+
+## 3. Participantes
+
+| Papel | Participante no exemplo |
+|---|---|
+| Componente (Component) | `Aviso` |
+| Componente concreto (Concrete Component) | `AvisoSimples` |
+| Decorador base (Base Decorator) | `AvisoDecorator` |
+| Decoradores concretos (Concrete Decorators) | `ComCabecalho`, `ComAssinatura` |
+| Cliente | Método `exibir` de `ExemploDecorator` |
+| Montagem dos objetos | `main` de `ExemploDecorator` |
+
+```text
+ExemploDecorator.exibir --> Aviso
+                             ^
+                             | implementado por
+                             +-- AvisoSimples
+                             |
+                             +-- AvisoDecorator -- envolve --> Aviso
+                                       ^
+                                       | estendido por
+                                       +-- ComCabecalho
+                                       +-- ComAssinatura
+```
+
+`AvisoDecorator` concentra a referência ao componente e a delegação padrão. Cada decorador concreto implementa apenas seu acréscimo. A referência usa o tipo `Aviso`, permitindo envolver tanto um aviso simples quanto outro decorador.
+
+## 4. Exemplo completo em Java
+
+O exemplo monta textos e os exibe no console; não envia mensagens nem exige bibliotecas externas. Salve todo o bloco em `ExemploDecorator.java`:
+
+```java
+interface Aviso {
+    String texto();
+}
+
+class AvisoSimples implements Aviso {
+    private final String conteudo;
+
+    public AvisoSimples(String conteudo) {
+        this.conteudo = java.util.Objects.requireNonNull(conteudo);
+    }
+
+    @Override
+    public String texto() {
+        return conteudo;
+    }
+}
+
+abstract class AvisoDecorator implements Aviso {
+    private final Aviso aviso;
+
+    protected AvisoDecorator(Aviso aviso) {
+        this.aviso = java.util.Objects.requireNonNull(aviso);
+    }
+
+    @Override
+    public String texto() {
+        return aviso.texto();
+    }
+}
+
+class ComCabecalho extends AvisoDecorator {
+    public ComCabecalho(Aviso aviso) {
+        super(aviso);
+    }
+
+    @Override
+    public String texto() {
+        return "[Portal acadêmico]\n" + super.texto();
+    }
+}
+
+class ComAssinatura extends AvisoDecorator {
+    public ComAssinatura(Aviso aviso) {
+        super(aviso);
+    }
+
+    @Override
+    public String texto() {
+        return super.texto() + "\nCoordenação do curso";
+    }
+}
+
+public class ExemploDecorator {
+    private static void exibir(Aviso aviso) {
+        System.out.println(aviso.texto());
+    }
+
+    public static void main(String[] args) {
+        Aviso simples = new AvisoSimples("Inscrições abertas até sexta-feira.");
+        Aviso comCabecalho = new ComCabecalho(simples);
+        Aviso completo = new ComAssinatura(comCabecalho);
+
+        System.out.println("Aviso simples:");
+        exibir(simples);
+
+        System.out.println("\nAviso com cabeçalho:");
+        exibir(comCabecalho);
+
+        System.out.println("\nAviso completo:");
+        exibir(completo);
+    }
+}
+```
+
+Execute com um JDK 17 ou superior:
+
+```bash
+javac -encoding UTF-8 ExemploDecorator.java
+java ExemploDecorator
+```
+
+Saída da execução:
+
+```text
+Aviso simples:
+Inscrições abertas até sexta-feira.
+
+Aviso com cabeçalho:
+[Portal acadêmico]
+Inscrições abertas até sexta-feira.
+
+Aviso completo:
+[Portal acadêmico]
+Inscrições abertas até sexta-feira.
+Coordenação do curso
+```
+
+## 5. Acompanhe a colaboração
+
+1. O `main` cria um `AvisoSimples` com o conteúdo original.
+2. `ComCabecalho` recebe esse objeto e o envolve sem modificá-lo.
+3. `ComAssinatura` recebe o decorador de cabeçalho, formando uma cadeia de objetos que implementam `Aviso`.
+4. Ao exibir o aviso completo, o cliente chama `texto()` no decorador externo, `ComAssinatura`.
+5. A delegação passa por `ComCabecalho` até chegar a `AvisoSimples`, que retorna o conteúdo.
+6. Na volta, `ComCabecalho` acrescenta o cabeçalho ao resultado e `ComAssinatura` acrescenta a assinatura. O cliente imprime o texto final.
+
+```text
+Chamada:  ComAssinatura --> ComCabecalho --> AvisoSimples
+Retorno:  texto completo <-- texto com cabeçalho <-- texto original
+```
+
+O método `exibir` depende apenas de `Aviso`. As classes concretas são conhecidas no ponto de montagem, mas o cliente pode receber qualquer composição que respeite esse contrato. O objeto original continua disponível: chamar `exibir(simples)` ainda apresenta apenas seu conteúdo.
+
+Para observar uma combinação sem cabeçalho, acrescente ao final do `main`:
+
+```java
+exibir(new ComAssinatura(simples));
+```
+
+As seguintes linhas serão adicionadas à saída:
+
+```text
+Inscrições abertas até sexta-feira.
+Coordenação do curso
+```
+
+Não foi necessário criar uma classe específica para essa combinação. A mesma classe `ComAssinatura` pode envolver diretamente o aviso simples ou um aviso já decorado.
+
+:::note A ordem dos decoradores pode alterar o resultado
+Neste exemplo, inverter cabeçalho e assinatura produz o mesmo texto, pois um acrescenta um prefixo e o outro acrescenta um sufixo. Isso não é uma garantia do padrão. Um decorador que converta todo o resultado para maiúsculas, por exemplo, também converterá a assinatura se estiver por fora de `ComAssinatura`; se estiver por dentro, a assinatura será acrescentada depois e manterá sua escrita original.
+:::
+
+Aplicar o mesmo decorador duas vezes também pode repetir seu efeito: `new ComCabecalho(new ComCabecalho(simples))` gera dois cabeçalhos. A montagem deve respeitar as combinações válidas para a aplicação; o padrão não elimina repetições automaticamente.
+
+## 6. Quando utilizar?
+
+O padrão faz sentido quando precisamos acrescentar recursos opcionais a objetos individuais, combinar comportamentos de maneiras diferentes ou evitar uma hierarquia de subclasses para cada combinação possível.
+
+Embora os decoradores concretos deste exemplo herdem de `AvisoDecorator`, a combinação de recursos ocorre por **composição**: cada decorador guarda outro `Aviso`. A herança da classe base apenas reutiliza a referência e a delegação; ela não define todas as combinações de recursos.
+
+Essa organização favorece o princípio aberto/fechado: podemos implementar um novo decorador sem alterar `AvisoSimples` ou o método `exibir`. O ponto de montagem ainda precisa selecionar os recursos desejados, e cada implementação deve preservar o significado do contrato `Aviso`.
+
+Decorator e Proxy podem ter estruturas semelhantes, com uma referência interna e delegação de chamadas. A intenção orienta a escolha: no exemplo de Proxy, adiamos o carregamento da apostila; neste exemplo, combinamos recursos para produzir diferentes apresentações do aviso.
+
+Decorator acrescenta objetos e pode dificultar a compreensão e a depuração de cadeias longas. Além disso, o objeto envolvido e seu decorador são instâncias distintas: compartilhar uma interface não significa compartilhar identidade. Quando há poucas opções fixas e nenhuma necessidade de combinação, uma implementação direta pode ser mais simples.

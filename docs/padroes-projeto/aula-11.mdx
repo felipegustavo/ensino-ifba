@@ -172,13 +172,6 @@ Adiar o carregamento também adia seu custo e suas possíveis falhas para o prim
 
 O padrão faz sentido quando precisamos controlar o acesso a um objeto mantendo uma interface comum: adiar uma operação custosa, verificar autorização antes de delegar ou representar um serviço remoto são exemplos frequentes.
 
-| Padrão | Intenção | Relação com a interface |
-|---|---|---|
-| Proxy | Controlar o acesso a um objeto | Compartilha o contrato do objeto representado |
-| Adapter | Compatibilizar interfaces | Traduz a API existente para o contrato esperado |
-| Facade | Simplificar o uso de um subsistema | Oferece uma entrada de nível mais alto |
-| Decorator | Acrescentar responsabilidades a um objeto | Preserva o contrato para permitir composição de comportamentos |
-
 Proxy e Decorator podem ter estruturas semelhantes, pois ambos podem envolver outro objeto e delegar chamadas. A distinção está na intenção: o proxy representa e controla o acesso ao objeto; o decorator acrescenta comportamentos que podem ser combinados. No exemplo, o objetivo é controlar a criação e o acesso à apostila real.
 
 Um proxy de proteção exigiria regras de autorização e um contexto confiável sobre o solicitante. Para que esse controle seja efetivo, os clientes não devem conseguir contorná-lo acessando diretamente o recurso protegido. O proxy virtual desta aula não implementa controle de permissões.

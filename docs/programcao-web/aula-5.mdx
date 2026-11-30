@@ -1,0 +1,745 @@
+---
+id: aula-05-layout-css
+title: "Aula 5 — Layout CSS: display, position, Flexbox e Grid"
+sidebar_label: "Aula 5 — Layout CSS"
+sidebar_position: 6
+description: "Fluxo normal, display block, inline e inline-block, posicionamento, Flexbox e Grid, com exemplo completo e exercícios de layout."
+---
+
+Na [Aula 4](./aula-4.mdx), estudamos seletores, cores, unidades e o modelo de caixa. Agora vamos organizar essas caixas na página: controlar sua participação no fluxo, posicionar elementos e construir layouts com **Flexbox** e **Grid**.
+
+## 1. Fluxo normal e organização da página
+
+Antes de aplicar técnicas de layout, o navegador distribui o conteúdo no **fluxo normal**. No modo de escrita horizontal utilizado nesta aula, blocos normalmente aparecem um abaixo do outro, enquanto conteúdos em linha ocupam a mesma linha e quebram quando falta espaço.
+
+```html
+<h1>Portal acadêmico</h1>
+<p>Consulte os <a href="#avisos">avisos</a> da turma.</p>
+<p>As inscrições estão abertas.</p>
+```
+
+Os títulos e parágrafos são apresentados como blocos pelos estilos padrão do navegador. O link participa da linha do primeiro parágrafo.
+
+| Recurso | Pergunta que ajuda a responder |
+|---|---|
+| `display` | Como a caixa participa do layout e como organiza seus filhos? |
+| `position` | Qual esquema de posicionamento a caixa utiliza? |
+| Flexbox | Como distribuir e alinhar itens ao longo de um eixo? |
+| Grid | Como organizar itens em linhas e colunas? |
+
+Flexbox e Grid são ativados por valores da própria propriedade `display`. Eles organizam os filhos do contêiner sem exigir coordenadas individuais para cada elemento.
+
+## 2. Display: block, inline e inline-block
+
+### 2.1. `display: block`
+
+Uma caixa de bloco inicia uma nova linha no fluxo normal. Com largura automática, normalmente ocupa a largura disponível no contêiner, respeitando margens, bordas e preenchimentos. Podemos definir `width`, `height`, `padding` e `margin`.
+
+```html
+<a class="link-bloco" href="#avisos">Consultar avisos</a>
+<a class="link-bloco" href="#agenda">Consultar agenda</a>
+```
+
+```css
+.link-bloco {
+    display: block;
+    width: 16rem;
+    max-width: 100%;
+    padding: 0.75rem;
+    margin-bottom: 0.5rem;
+    background-color: #dbeafe;
+}
+```
+
+Cada link aparece em sua própria linha. Mesmo com largura menor que a do contêiner, a caixa de bloco não permite que o próximo bloco simplesmente ocupe o espaço restante ao seu lado.
+
+### 2.2. `display: inline`
+
+Uma caixa inline participa das linhas de texto. Links e elementos como `span` e `strong` são exemplos comuns nos estilos padrão do navegador.
+
+```html
+<p>Prazo de inscrição: <span class="destaque">sexta-feira</span>.</p>
+```
+
+```css
+.destaque {
+    display: inline;
+    color: #1e3a8a;
+    background-color: #dbeafe;
+    padding: 0.1rem 0.3rem;
+}
+```
+
+Em elementos inline **não substituídos**, como um `span` de texto, `width` e `height` não definem o tamanho da caixa. Margens horizontais afastam os vizinhos, mas margens verticais não afastam as linhas. Bordas e preenchimentos verticais podem ser desenhados além da linha sem aumentar seu espaçamento, causando sobreposição visual.
+
+Elementos substituídos, como imagens, possuem regras próprias de dimensionamento e podem aceitar largura e altura mesmo quando são inline.
+
+### 2.3. `display: inline-block`
+
+Uma caixa inline-block participa da linha como uma unidade, mas permite definir dimensões e espaçamentos como uma caixa de bloco.
+
+```html
+<a class="atalho" href="#avisos">Avisos</a>
+<a class="atalho" href="#agenda">Agenda</a>
+```
+
+```css
+.atalho {
+    display: inline-block;
+    width: 8rem;
+    padding: 0.75rem;
+    margin: 0.25rem;
+    text-align: center;
+    vertical-align: top;
+    background-color: #1e3a8a;
+    color: white;
+}
+```
+
+Os links ficam lado a lado quando há espaço e podem passar para outra linha. Espaços e quebras de linha entre as tags no HTML podem gerar um pequeno intervalo visual entre caixas inline-block. Para controlar espaçamentos de um conjunto de itens com `gap`, Flexbox costuma ser mais conveniente.
+
+### 2.4. Comparando os comportamentos
+
+| Valor | Participação no fluxo normal | `width` e `height` | Uso comum |
+|---|---|---|---|
+| `block` | Inicia uma nova linha | Aplicáveis | Seções e blocos de conteúdo |
+| `inline` | Participa da linha de texto | Não se aplicam a inline não substituído | Destaques dentro de textos |
+| `inline-block` | Participa da linha como uma unidade | Aplicáveis | Links com aparência de botão |
+
+:::note Aparência não altera semântica
+Aplicar `display: block` a um link não o transforma em uma seção. Aplicar `display: inline` a um título não remove seu significado de título. Escolha as tags pela função do conteúdo e use CSS para organizar a apresentação.
+:::
+
+Outro valor útil é `display: none`: ele remove as caixas do elemento e de seus descendentes do layout, sem reservar espaço. Esse conteúdo também deixa de ser apresentado normalmente às tecnologias assistivas. Já `visibility: hidden` esconde a caixa preservando seu espaço no layout.
+
+## 3. Position: referência, deslocamento e sobreposição
+
+As propriedades `top`, `right`, `bottom` e `left` definem deslocamentos ou limites conforme o tipo de posicionamento. Elas não têm efeito sobre elementos com `position: static`.
+
+### 3.1. `static`: comportamento padrão
+
+```css
+.aviso {
+    position: static;
+}
+```
+
+O elemento segue o layout normal de seu contexto. Não é necessário declarar `static` em todos os elementos: esse é o valor inicial de `position`.
+
+### 3.2. `relative`: deslocar preservando o espaço
+
+```css
+.aviso {
+    position: relative;
+    top: 0.5rem;
+    left: 1rem;
+}
+```
+
+A caixa é deslocada em relação à sua posição original: neste exemplo, para baixo e para a direita. O espaço original continua reservado, e as caixas vizinhas não são reorganizadas para ocupar esse espaço.
+
+Também usamos `position: relative` **sem deslocamentos** para estabelecer uma referência para descendentes absolutos.
+
+### 3.3. `absolute`: posicionar em relação a um bloco de referência
+
+```html
+<article class="cartao">
+    <span class="selo">Novo</span>
+    <h2>Oficina de CSS</h2>
+    <p>Inscrições abertas para a turma.</p>
+</article>
+```
+
+```css
+.cartao {
+    position: relative;
+    padding: 3rem 1rem 1rem;
+    border: 1px solid #cbd5e1;
+}
+
+.selo {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    padding: 0.2rem 0.5rem;
+    background-color: #fef3c7;
+}
+```
+
+O selo sai do fluxo normal e não reserva espaço. O preenchimento superior do cartão deixa uma área para ele, evitando que cubra o título.
+
+Neste exemplo, o cartão estabelece o bloco de referência porque possui `position: relative`. Em situações comuns, um elemento absoluto usa o ancestral mais próximo cujo `position` não seja `static`. Se não houver um ancestral que estabeleça essa referência, utiliza o bloco de contenção inicial.
+
+:::note A referência não é sempre o pai imediato
+O navegador procura um ancestral que estabeleça o bloco de referência. Propriedades como `transform` também podem criar essa referência. Ao investigar um elemento fora do lugar, examine seus ancestrais e não apenas o pai imediato.
+:::
+
+Evite organizar todo o conteúdo de uma página com coordenadas absolutas: textos maiores, zoom e telas estreitas podem produzir sobreposições.
+
+### 3.4. `fixed`: manter um elemento visível na rolagem
+
+```html
+<a class="voltar-topo" href="#topo">Voltar ao topo</a>
+```
+
+```css
+.voltar-topo {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    padding: 0.75rem;
+    background-color: #1e3a8a;
+    color: white;
+}
+```
+
+O posicionamento fixo também retira a caixa do fluxo. Normalmente, sua referência é a viewport, então o link permanece no canto durante a rolagem. O destino precisa existir, por exemplo, em `<header id="topo">`.
+
+Alguns ancestrais, como os que possuem `transform` diferente de `none`, podem estabelecer outra referência para elementos fixos. Reserve espaço e teste o zoom para evitar que controles fixos encubram conteúdo.
+
+### 3.5. `sticky`: acompanhar o fluxo e aderir a um limite
+
+```css
+.cabecalho {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: white;
+}
+```
+
+O cabeçalho mantém seu espaço no fluxo. Durante a rolagem, seu deslocamento é ajustado para respeitar o limite `top: 0` da área de rolagem de referência, permanecendo limitado pelo bloco que o contém.
+
+Para observar o efeito, deve haver conteúdo suficiente para rolar e espaço para o elemento se deslocar dentro de seu bloco. Um ancestral com `overflow: auto`, `scroll` ou `hidden` pode alterar a área de rolagem tomada como referência. Sem um limite como `top`, o efeito de aderência vertical não aparece.
+
+### 3.6. `z-index` e resumo
+
+`z-index` participa da ordem de sobreposição. Ele pode ser aplicado a elementos posicionados e também a itens flex e grid. Valores maiores ficam à frente quando comparados no mesmo contexto de empilhamento.
+
+Não se trata de uma numeração global: um filho com `z-index: 9999` pode continuar atrás de um elemento que pertence a outro contexto. Propriedades como `transform` e `opacity` menor que 1 podem criar contextos de empilhamento.
+
+| Valor | Reserva espaço no fluxo? | Referência típica |
+|---|---|---|
+| `static` | Sim | Layout normal |
+| `relative` | Sim, na posição original | Sua própria posição original |
+| `absolute` | Não | Ancestral que estabelece o bloco de referência |
+| `fixed` | Não | Viewport |
+| `sticky` | Sim | Área de rolagem, com limites do bloco que o contém |
+
+## 4. Flexbox: distribuir itens em um eixo
+
+Flexbox organiza itens ao longo de um **eixo principal** e permite alinhá-los no **eixo transversal**. É útil para menus, barras de ações e grupos de controles.
+
+### 4.1. Contêiner e itens
+
+```html
+<nav class="menu" aria-label="Navegação principal">
+    <a href="#avisos">Avisos</a>
+    <a href="#agenda">Agenda</a>
+    <a href="#contato">Contato</a>
+</nav>
+```
+
+```css
+.menu {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: center;
+    align-items: center;
+}
+```
+
+O `nav` é o contêiner flex, e seus filhos diretos são os itens flex. Os descendentes internos de um item não se tornam automaticamente itens desse mesmo contêiner.
+
+### 4.2. Eixos e propriedades do contêiner
+
+Para o modo de escrita horizontal e direção de texto da esquerda para a direita:
+
+```text
+flex-direction: row       flex-direction: column
+principal: horizontal →   principal: vertical ↓
+transversal: vertical ↓   transversal: horizontal →
+```
+
+| Propriedade | Função | Exemplos |
+|---|---|---|
+| `flex-direction` | Define o eixo e a direção principal | `row`, `column`, `row-reverse`, `column-reverse` |
+| `flex-wrap` | Permite ou impede novas linhas flex | `nowrap`, `wrap` |
+| `justify-content` | Distribui espaço no eixo principal | `flex-start`, `center`, `space-between` |
+| `align-items` | Alinha os itens no eixo transversal de cada linha | `stretch`, `center`, `flex-start` |
+| `gap` | Define intervalos entre itens e linhas | `1rem`, `0.5rem 1rem` |
+
+`justify-content` não significa sempre alinhamento horizontal: em `column`, atua no eixo vertical. Para distribuir espaço, é necessário que exista espaço livre no eixo correspondente.
+
+Por padrão, `flex-wrap` é `nowrap`: os itens podem encolher ou transbordar em vez de criar outra linha. Com `wrap`, cada linha distribui seu espaço de forma independente; as colunas de linhas diferentes não ficam necessariamente alinhadas.
+
+`align-content` distribui as linhas de um contêiner flex com múltiplas linhas quando há espaço transversal disponível. Ele não substitui `align-items`, que alinha os itens dentro de cada linha.
+
+### 4.3. Crescimento, encolhimento e tamanho inicial
+
+```css
+.acoes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.acoes > a {
+    flex: 1 1 12rem;
+}
+```
+
+O atalho `flex: 1 1 12rem` define:
+
+| Parte | Propriedade | Significado |
+|---|---|---|
+| `1` | `flex-grow` | Pode receber uma parcela do espaço livre |
+| `1` | `flex-shrink` | Pode encolher quando faltar espaço |
+| `12rem` | `flex-basis` | Tamanho inicial usado no cálculo do eixo principal |
+
+O encolhimento considera o fator e o tamanho base do item; não significa que todos perderão a mesma quantidade de pixels. Limites mínimos e máximos também participam do cálculo. Em itens com conteúdo longo, `min-width: 0` pode ser necessário para permitir encolhimento horizontal; o texto ainda precisa de uma estratégia de quebra.
+
+Um item pode usar `align-self` para substituir seu alinhamento transversal. Outra técnica frequente é aplicar `margin-left: auto` ao último item de uma barra horizontal para consumir o espaço livre antes dele.
+
+:::note Ordem visual e ordem de leitura
+`order` e direções reversas podem mudar a disposição visual sem mudar a ordem do documento ou a sequência normal de navegação por teclado. Mantenha o HTML em uma ordem de leitura coerente e evite usar CSS para corrigir uma estrutura desorganizada.
+:::
+
+## 5. Grid: organizar linhas e colunas
+
+Grid permite definir uma grade bidimensional. É útil para estruturas de página, galerias e conjuntos de cartões que precisam compartilhar colunas.
+
+### 5.1. Criando colunas
+
+```html
+<section class="grade" aria-label="Oficinas disponíveis">
+    <article>HTML</article>
+    <article>CSS</article>
+    <article>JavaScript</article>
+</section>
+```
+
+```css
+.grade {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+```
+
+Os filhos diretos são itens grid. `repeat(3, ...)` cria três colunas. A unidade `fr` representa uma fração do espaço disponível para as trilhas flexíveis, após considerar os intervalos e outras restrições.
+
+`minmax(0, 1fr)` define mínimo zero e máximo flexível. Isso evita que o mínimo automático baseado no conteúdo force essas colunas a crescerem além do contêiner. Conteúdos como URLs longas ainda podem exigir `overflow-wrap: anywhere`.
+
+### 5.2. Trilhas, linhas e ocupação de células
+
+As colunas e linhas de células são chamadas de **trilhas**. As divisões entre elas são as **linhas da grade**:
+
+```text
+linha 1       linha 2       linha 3       linha 4
+   | coluna 1    | coluna 2    | coluna 3    |
+   +-------------+-------------+-------------+
+   |             |             |             |
+   +-------------+-------------+-------------+
+```
+
+```css
+.destaque {
+    grid-column: 1 / 3;
+}
+```
+
+Esse item ocupa da linha 1 até a linha 3, cobrindo **duas colunas**. `grid-column: span 2` também solicita duas colunas, deixando o posicionamento inicial para a distribuição automática.
+
+`grid-row` controla a ocupação vertical. `grid-template-rows` define linhas explicitamente; quando mais itens exigem novas linhas, o navegador cria trilhas implícitas, que podem ser dimensionadas por `grid-auto-rows`.
+
+### 5.3. Áreas nomeadas
+
+```css
+.pagina {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    grid-template-areas:
+        "cabecalho cabecalho"
+        "menu      conteudo"
+        "rodape    rodape";
+    gap: 1rem;
+}
+
+.pagina > header { grid-area: cabecalho; }
+.pagina > nav { grid-area: menu; }
+.pagina > main { grid-area: conteudo; }
+.pagina > footer { grid-area: rodape; }
+```
+
+O contêiner precisa ter os quatro elementos como filhos diretos. Cada string representa uma linha da grade; a repetição do nome faz a área ocupar várias células. Uma área nomeada deve formar um retângulo. Um ponto (`.`) representa uma célula sem área nomeada.
+
+### 5.4. Colunas adaptáveis
+
+```css
+.grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem;
+}
+```
+
+`auto-fit` ajusta a quantidade de colunas ao espaço disponível e colapsa trilhas repetidas vazias. `minmax` mantém uma largura mínima desejada e permite o crescimento. O `min(100%, 15rem)` permite que o mínimo se reduza à largura do contêiner quando ele for menor que `15rem`.
+
+Uma alternativa mais explícita é começar com uma coluna e alterar a grade em uma media query:
+
+```css
+.grade {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+}
+
+@media (min-width: 48rem) {
+    .grade {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+```
+
+A regra dentro de `@media` é aplicada quando a largura da viewport atende à condição. O ponto de mudança deve ser escolhido conforme o espaço necessário ao conteúdo.
+
+### 5.5. Alinhamento no Grid
+
+| Propriedade | Efeito no modo de escrita desta aula |
+|---|---|
+| `justify-items` | Alinha os itens horizontalmente dentro de suas áreas |
+| `align-items` | Alinha os itens verticalmente dentro de suas áreas |
+| `place-items` | Atalho para `align-items` e `justify-items` |
+| `justify-content` | Distribui a grade horizontalmente se houver espaço livre |
+| `align-content` | Distribui a grade verticalmente se houver espaço livre |
+
+`place-items: center` centraliza os itens em suas áreas. `justify-self` e `align-self` permitem ajustar um item específico. Diferentemente do Grid, Flexbox não utiliza `justify-items` para alinhar seus itens no eixo principal.
+
+## 6. Como escolher a técnica?
+
+| Necessidade | Recurso adequado |
+|---|---|
+| Destacar uma palavra dentro de um parágrafo | `inline` |
+| Exibir um link na linha com preenchimento e dimensões | `inline-block` |
+| Apresentar blocos de texto em sequência vertical | Fluxo normal com blocos |
+| Distribuir links de um menu | Flexbox |
+| Alinhar cartões em linhas e colunas compartilhadas | Grid |
+| Colocar um selo no canto de um cartão | Pai `relative` e selo `absolute` |
+| Manter uma barra aderente durante parte da rolagem | `sticky` |
+| Manter um controle junto à viewport | `fixed`, com cuidado para não cobrir conteúdo |
+
+Flexbox pode quebrar itens em várias linhas, mas trata a distribuição de cada linha de forma independente. Grid define trilhas compartilhadas. Podemos usar Grid para a estrutura geral e Flexbox dentro de seus componentes.
+
+## 7. Exemplo completo — Portal de oficinas
+
+Crie uma pasta com os arquivos `oficinas.html` e `layout.css`. O exemplo é estático e pode ser aberto diretamente no navegador.
+
+### 7.1. HTML
+
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de oficinas</title>
+    <link rel="stylesheet" href="layout.css">
+</head>
+<body>
+    <header class="cabecalho">
+        <div class="barra container">
+            <a class="marca" href="#inicio">Portal de oficinas</a>
+            <nav class="menu" aria-label="Navegação principal">
+                <a href="#oficinas">Oficinas</a>
+                <a href="#agenda">Agenda</a>
+                <a href="#contato">Contato</a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="inicio" class="layout container">
+        <aside class="painel" aria-labelledby="titulo-prazos">
+            <h2 id="titulo-prazos">Prazos</h2>
+            <p>Inscrições até sexta-feira.</p>
+            <a class="atalho" href="#agenda">Consultar agenda</a>
+            <p>A participação é <strong class="destaque">gratuita</strong>.</p>
+        </aside>
+
+        <div class="conteudo">
+            <section id="oficinas" aria-labelledby="titulo-oficinas">
+                <h1 id="titulo-oficinas">Oficinas disponíveis</h1>
+                <div class="grade">
+                    <article class="cartao">
+                        <span class="selo">Novo</span>
+                        <h2>HTML semântico</h2>
+                        <p>Organize textos, links e formulários com significado.</p>
+                        <a class="botao" href="#contato">Consultar inscrição</a>
+                    </article>
+                    <article class="cartao">
+                        <span class="selo">Novo</span>
+                        <h2>Layout com CSS</h2>
+                        <p>Pratique Grid, Flexbox e posicionamento em páginas adaptáveis.</p>
+                        <a class="botao" href="#contato">Consultar inscrição</a>
+                    </article>
+                    <article class="cartao">
+                        <span class="selo">Novo</span>
+                        <h2>Introdução ao JavaScript</h2>
+                        <p>Conheça a linguagem utilizada para adicionar interatividade.</p>
+                        <a class="botao" href="#contato">Consultar inscrição</a>
+                    </article>
+                </div>
+            </section>
+
+            <section id="agenda" class="painel" aria-labelledby="titulo-agenda">
+                <h2 id="titulo-agenda">Agenda</h2>
+                <p>As oficinas acontecerão no laboratório de informática.</p>
+                <ul>
+                    <li>Segunda-feira, 14h: HTML semântico.</li>
+                    <li>Quarta-feira, 14h: Layout com CSS.</li>
+                    <li>Sexta-feira, 14h: Introdução ao JavaScript.</li>
+                </ul>
+            </section>
+        </div>
+    </main>
+
+    <footer id="contato" class="rodape container">
+        <h2>Contato</h2>
+        <p>Procure a coordenação do curso para consultar vagas e inscrições.</p>
+        <a class="botao" href="#inicio">Voltar ao início</a>
+    </footer>
+</body>
+</html>
+```
+
+### 7.2. CSS
+
+```css
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    line-height: 1.6;
+    color: #1e293b;
+    background-color: #f1f5f9;
+    overflow-wrap: anywhere;
+}
+
+a {
+    color: #1e3a8a;
+}
+
+a:focus-visible {
+    outline: 3px solid #92400e;
+    outline-offset: 4px;
+}
+
+.container {
+    width: min(100% - 2rem, 72rem);
+    margin-inline: auto;
+}
+
+.cabecalho {
+    background-color: white;
+    border-bottom: 1px solid #cbd5e1;
+}
+
+.barra, .menu {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+}
+
+.barra {
+    justify-content: space-between;
+    padding-block: 1rem;
+}
+
+.marca {
+    font-weight: bold;
+}
+
+.menu a {
+    padding: 0.25rem;
+}
+
+.layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 1.5rem;
+    padding-block: 2rem;
+}
+
+.conteudo {
+    min-width: 0;
+}
+
+h1, h2 {
+    margin-top: 0;
+    line-height: 1.3;
+}
+
+h1 {
+    font-size: 2rem;
+}
+
+h2 {
+    font-size: 1.25rem;
+}
+
+.painel, .cartao {
+    padding: 1.25rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+    background-color: white;
+}
+
+.atalho {
+    display: block;
+    padding: 0.5rem;
+    background-color: #dbeafe;
+}
+
+.destaque {
+    display: inline;
+    color: #166534;
+}
+
+.grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem;
+}
+
+.cartao {
+    position: relative;
+    padding-top: 3.5rem;
+}
+
+.selo {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 0.25rem;
+    color: #78350f;
+    background-color: #fef3c7;
+}
+
+.botao {
+    display: inline-block;
+    padding: 0.6rem 1rem;
+    border-radius: 0.4rem;
+    color: white;
+    background-color: #1e3a8a;
+    text-decoration: none;
+}
+
+.botao:hover {
+    background-color: #172554;
+}
+
+#agenda {
+    margin-top: 1.5rem;
+}
+
+.rodape {
+    padding-block: 1.5rem;
+    border-top: 1px solid #cbd5e1;
+}
+
+@media (min-width: 64rem) {
+    .layout {
+        grid-template-columns: 15rem minmax(0, 1fr);
+    }
+}
+
+@media (min-width: 64rem) and (min-height: 40rem) {
+    .cabecalho {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+
+    [id] {
+        scroll-margin-top: 8rem;
+    }
+}
+```
+
+O resultado esperado é um portal com menu flexível, cartões em uma grade adaptável e selos no canto de cada cartão. Em janelas largas, o painel de prazos fica ao lado do conteúdo; nas estreitas, aparece acima dele.
+
+O cabeçalho fica aderente somente quando há largura e altura suficientes segundo a media query. `scroll-margin-top` deixa uma folga ao navegar para as âncoras, reduzindo o risco de o cabeçalho cobrir o destino. Se o cabeçalho crescer com novos links, revise essa folga e a condição de aderência.
+
+As regras `margin-inline` e `padding-block` usam os eixos lógicos: neste modo de escrita, correspondem às margens horizontais e aos preenchimentos verticais. `width: min(100% - 2rem, 72rem)` limita a largura e deixa espaço nas laterais.
+
+Os links “Consultar inscrição” levam ao contato; o exemplo não realiza inscrições. O link do rodapé usa `inline-block` e permanece no fluxo normal.
+
+## 8. Prática guiada e inspeção no navegador
+
+1. Abra `oficinas.html` e confira o carregamento de `layout.css`.
+2. Inspecione `.barra` e `.grade`. Ative as sobreposições de Flexbox e Grid disponíveis nas ferramentas do navegador para observar eixos, trilhas e intervalos.
+3. Altere temporariamente `.botao` para `display: block` e depois `inline`. Observe a largura e a participação na linha.
+4. Desative `position: relative` em `.cartao`. Observe que o selo perde o cartão como referência; restaure a regra.
+5. Troque o selo para `position: static`. Ele volta a ocupar espaço no fluxo, e `top` e `right` deixam de posicioná-lo.
+6. Altere `.menu` para `flex-direction: column`. Explique quais são agora os eixos principal e transversal.
+7. Desative `flex-wrap` e reduza a janela. Compare o comportamento com e sem quebra de linha.
+8. Troque a definição de colunas de `.grade` por `repeat(2, minmax(0, 1fr))`. Observe onde o terceiro cartão é colocado.
+9. Duplique cartões para criar uma página longa. Com janela larga e alta, role a página para observar o cabeçalho sticky.
+10. Teste uma janela com cerca de 320px de largura e zoom de 200%. Confira se há rolagem horizontal, texto cortado ou sobreposição.
+11. Navegue com Tab e Enter. Verifique o foco visível, a ordem dos links e se os destinos ficam visíveis.
+
+As alterações feitas no painel de estilos são temporárias. Salve no arquivo apenas as mudanças que deseja manter.
+
+### Experimento: `relative`, `absolute` e `fixed`
+
+No exemplo completo, acrescente temporariamente esta regra:
+
+```css
+.rodape .botao {
+    position: relative;
+    top: -1rem;
+}
+```
+
+O link sobe, mas seu espaço original permanece reservado. Troque `relative` por `fixed`, remova `top` e adicione `right: 1rem` e `bottom: 1rem`: ele passa a acompanhar o canto da viewport e deixa de reservar espaço no rodapé. Observe se cobre outros elementos e remova a regra ao terminar.
+
+## 9. Atividade proposta — Painel acadêmico adaptável
+
+Crie uma página com cabeçalho, navegação, painel de prazos, pelo menos quatro cartões e rodapé. Utilize HTML semântico e uma folha CSS externa.
+
+1. Organize o menu com Flexbox, permitindo quebra e definindo intervalos com `gap`.
+2. Organize os cartões com Grid, exibindo uma coluna em telas estreitas e mais colunas quando houver espaço.
+3. Use `block` em um link de acesso lateral, `inline` em um destaque textual e `inline-block` em um link com aparência de botão.
+4. Posicione um selo absoluto dentro de um cartão relativo e reserve espaço para evitar sobreposição com o título.
+5. Implemente um cabeçalho sticky em uma condição de tela adequada e garanta que os destinos dos links internos permaneçam visíveis.
+6. Em uma cópia de teste, transforme um link em `fixed` e registre a diferença em relação a `sticky`, incluindo a reserva de espaço.
+7. Mantenha foco visível e ordem lógica de leitura e navegação.
+8. Teste títulos longos, uma janela estreita e zoom aumentado. Ajuste o layout para não cortar o conteúdo.
+
+**Entrega:** arquivos HTML e CSS, acompanhados de uma explicação curta sobre a escolha de Grid e Flexbox, a referência do selo absoluto e o comportamento observado no experimento com `fixed`.
+
+## 10. Questões de revisão
+
+1. O que significa dizer que um elemento está no fluxo normal?
+2. Como `block`, `inline` e `inline-block` diferem quanto à quebra de linha e às dimensões?
+3. Por que mudar o `display` de um link não altera sua função semântica?
+4. Quais valores de `position` retiram a caixa do fluxo normal?
+5. Qual espaço permanece reservado quando deslocamos um elemento relativo?
+6. Por que aplicamos `position: relative` ao cartão que contém um selo absoluto?
+7. O que pode impedir que o efeito de `sticky` seja observado?
+8. Por que um `z-index` muito alto não garante que um elemento fique acima de todos os outros?
+9. Como os eixos de Flexbox mudam entre `row` e `column`?
+10. Qual é a diferença entre `justify-content`, `align-items` e `align-content` em Flexbox?
+11. O que representam os três valores de `flex: 1 1 12rem`?
+12. Por que Flexbox com várias linhas não equivale a uma grade de colunas compartilhadas?
+13. Quantas colunas são ocupadas por `grid-column: 1 / 3`?
+14. Como `repeat`, `minmax`, `fr` e `auto-fit` colaboram em uma grade adaptável?
+15. Por que a organização visual deve preservar uma ordem coerente no HTML?
