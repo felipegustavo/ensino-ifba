@@ -1,0 +1,185 @@
+---
+id: aula-10-facade
+title: "Aula 10 — Facade"
+sidebar_label: "Aula 10 — Facade"
+description: "Simplificação do acesso a subsistemas com Facade, exemplo completo em Java e comparação com Adapter."
+---
+
+# Facade
+
+## 1. Problema: emitir uma declaração usando vários serviços
+
+Um portal acadêmico precisa emitir uma declaração de matrícula. Para isso, deve consultar a situação do estudante, gerar o texto da declaração e registrar a emissão no histórico.
+
+Se cada tela conhecer os três serviços e repetir essa sequência, mudanças no processo terão de ser reproduzidas em vários pontos. Uma tela também poderá esquecer a verificação da matrícula ou o registro no histórico.
+
+Os serviços já possuem operações adequadas para suas responsabilidades. O problema está na quantidade de detalhes que cada cliente precisa conhecer para executar uma tarefa comum.
+
+**Pergunta:** como oferecer uma operação simples para emitir a declaração, mantendo as responsabilidades específicas nos serviços existentes?
+
+## 2. Intenção do padrão
+
+**Facade**, ou fachada, é um padrão estrutural que fornece uma interface unificada e de nível mais alto para um conjunto de interfaces de um subsistema, facilitando seu uso.
+
+A fachada recebe uma solicitação do cliente e coordena as chamadas necessárias. Os componentes do subsistema continuam realizando o trabalho específico e não precisam conhecer a fachada.
+
+| Solicitação do cliente | Operações coordenadas pela fachada |
+|---|---|
+| `emitirDeclaracao(matricula)` | Verificar matrícula, gerar texto e registrar emissão |
+
+Na aula anterior, Adapter traduzia uma interface incompatível para o contrato esperado pelo cliente. Aqui, as interfaces dos serviços podem ser usadas diretamente, mas a fachada oferece um caminho mais simples para uma tarefa recorrente.
+
+## 3. Participantes
+
+| Papel | Participante no exemplo |
+|---|---|
+| Cliente | `main` de `ExemploFacade` |
+| Fachada (Facade) | `SecretariaFacade` |
+| Classes do subsistema | `CadastroAcademico`, `GeradorDeclaracao`, `HistoricoEmissoes` |
+
+```text
+ExemploFacade (cliente)
+  |
+  | emitirDeclaracao(matricula)
+  v
+SecretariaFacade
+  +--> CadastroAcademico: verificar situação
+  +--> GeradorDeclaracao: gerar texto
+  +--> HistoricoEmissoes: registrar emissão
+```
+
+A fachada conhece os serviços necessários para coordenar a tarefa. Cada serviço mantém sua responsabilidade e pode ser utilizado por outros clientes quando houver necessidade de acesso mais específico.
+
+## 4. Exemplo completo em Java
+
+O exemplo usa um cadastro fixo e simula o histórico no console; não acessa banco de dados nem cria arquivos. Salve todo o bloco em `ExemploFacade.java`:
+
+```java
+class CadastroAcademico {
+    public boolean possuiMatriculaAtiva(String matricula) {
+        return "2026001".equals(matricula);
+    }
+}
+
+class GeradorDeclaracao {
+    public String gerar(String matricula) {
+        return "Declaramos que o estudante de matrícula "
+            + matricula + " possui vínculo ativo.";
+    }
+}
+
+class HistoricoEmissoes {
+    public void registrar(String matricula) {
+        System.out.println("Emissão registrada para a matrícula " + matricula + ".");
+    }
+}
+
+class SecretariaFacade {
+    private final CadastroAcademico cadastro;
+    private final GeradorDeclaracao gerador;
+    private final HistoricoEmissoes historico;
+
+    public SecretariaFacade(
+        CadastroAcademico cadastro,
+        GeradorDeclaracao gerador,
+        HistoricoEmissoes historico
+    ) {
+        this.cadastro = java.util.Objects.requireNonNull(cadastro);
+        this.gerador = java.util.Objects.requireNonNull(gerador);
+        this.historico = java.util.Objects.requireNonNull(historico);
+    }
+
+    public String emitirDeclaracao(String matricula) {
+        if (matricula == null || matricula.isBlank()) {
+            throw new IllegalArgumentException("Informe a matrícula.");
+        }
+        if (!cadastro.possuiMatriculaAtiva(matricula)) {
+            throw new IllegalStateException("Matrícula sem vínculo ativo.");
+        }
+
+        String declaracao = gerador.gerar(matricula);
+        historico.registrar(matricula);
+        return declaracao;
+    }
+}
+
+public class ExemploFacade {
+    public static void main(String[] args) {
+        SecretariaFacade secretaria = new SecretariaFacade(
+            new CadastroAcademico(),
+            new GeradorDeclaracao(),
+            new HistoricoEmissoes()
+        );
+
+        String matricula = args.length == 0 ? "2026001" : args[0];
+
+        try {
+            String declaracao = secretaria.emitirDeclaracao(matricula);
+            System.out.println(declaracao);
+        } catch (IllegalArgumentException | IllegalStateException erro) {
+            System.out.println("Não foi possível emitir: " + erro.getMessage());
+        }
+    }
+}
+```
+
+Execute com um JDK 17 ou superior:
+
+```bash
+javac -encoding UTF-8 ExemploFacade.java
+java ExemploFacade
+java ExemploFacade 2026999
+```
+
+Saída da primeira execução:
+
+```text
+Emissão registrada para a matrícula 2026001.
+Declaramos que o estudante de matrícula 2026001 possui vínculo ativo.
+```
+
+Saída da segunda execução:
+
+```text
+Não foi possível emitir: Matrícula sem vínculo ativo.
+```
+
+## 5. Acompanhe a colaboração
+
+1. O `main` monta a fachada com os três serviços. Em uma aplicação maior, essa montagem pode ficar em um ponto de configuração compartilhado.
+2. O cliente solicita `emitirDeclaracao()` sem repetir a sequência de chamadas aos serviços.
+3. A fachada verifica se a matrícula foi informada e consulta a situação no cadastro.
+4. Se o vínculo estiver ativo, a fachada solicita o texto ao gerador.
+5. A fachada solicita o registro no histórico e retorna a declaração ao cliente.
+6. O cliente exibe o resultado. Se a matrícula for inválida ou estiver inativa, exibe a mensagem de erro; nesses casos, o gerador e o histórico não são chamados.
+
+A ordem das operações fica concentrada em `SecretariaFacade`. A consulta continua em `CadastroAcademico`, a formatação do documento em `GeradorDeclaracao` e o registro em `HistoricoEmissoes`. A fachada coordena essas responsabilidades, sem incorporar suas implementações.
+
+Para observar a validação de entrada, execute:
+
+```bash
+java ExemploFacade " "
+```
+
+A saída será `Não foi possível emitir: Informe a matrícula.`. A operação é interrompida antes de consultar o cadastro.
+
+:::note Fachada não garante uma transação
+Agrupar chamadas em um método não garante que todas sejam concluídas ou desfeitas juntas. Se o registro falhar depois da geração, a fachada não desfaz automaticamente o que já ocorreu. Em sistemas com persistência ou serviços externos, o tratamento dessas falhas precisa ser projetado separadamente.
+:::
+
+Facade também não impede, por si só, o acesso direto ao subsistema. Neste exemplo, outros clientes ainda podem usar os serviços. Restrições de acesso dependem de decisões adicionais de encapsulamento e organização dos módulos.
+
+## 6. Quando utilizar?
+
+O padrão faz sentido quando várias partes da aplicação repetem uma sequência de chamadas, quando um subsistema oferece muitos detalhes para uma tarefa comum ou quando desejamos reduzir as dependências dos clientes em relação aos componentes internos.
+
+| Padrão | Intenção | Como aparece nos exemplos |
+|---|---|---|
+| Adapter | Compatibilizar interfaces | `NotificadorLegadoAdapter` traduz `enviar()` para `disparar()` |
+| Facade | Simplificar o acesso a um subsistema | `SecretariaFacade` coordena a emissão por uma operação |
+
+A diferença não está apenas no número de classes envolvidas. Um Adapter deve atender ao contrato esperado pelo cliente; uma Facade define uma entrada conveniente para usar o subsistema. Os padrões podem ser combinados: uma fachada pode utilizar um adaptador para acessar uma biblioteca legada durante seu fluxo.
+
+A fachada reduz o conhecimento exigido do cliente, mas passa a depender dos serviços que coordena. Se concentrar operações de áreas sem relação, pode se tornar uma classe com responsabilidades excessivas. Prefira fachadas coesas por conjunto de tarefas e mantenha as regras específicas nos componentes responsáveis.
+
+Quando o cliente já usa uma interface pequena e clara, acrescentar uma fachada que apenas repassa todas as chamadas pode não trazer benefício suficiente para justificar outra camada.

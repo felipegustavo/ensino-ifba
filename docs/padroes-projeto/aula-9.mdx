@@ -1,0 +1,157 @@
+---
+id: aula-09-adapter
+title: "Aula 9 — Adapter"
+sidebar_label: "Aula 9 — Adapter"
+description: "Integração de interfaces incompatíveis com Adapter, exemplo completo em Java e adaptação por composição."
+---
+
+# Adapter
+
+## 1. Problema: integrar um serviço de mensagens legado
+
+Um portal acadêmico envia avisos aos estudantes por meio da interface `Notificador`, que define a operação `enviar(destinatario, mensagem)`. O portal precisa reutilizar uma biblioteca antiga de mensagens, mas ela oferece apenas `disparar(texto, endereco)`.
+
+Além do nome diferente, a ordem dos argumentos é invertida. A biblioteca não implementa `Notificador`, e seu código não pode ser alterado. Portanto, um objeto dessa biblioteca não pode ser passado diretamente ao portal no lugar de um notificador.
+
+Alterar o portal para chamar a biblioteca diretamente faria com que ele passasse a conhecer uma API específica. Repetir essa adaptação em cada ponto de envio espalharia os detalhes da integração pelo sistema.
+
+**Pergunta:** como reutilizar a biblioteca existente mantendo o contrato de notificação esperado pelo portal?
+
+## 2. Intenção do padrão
+
+**Adapter**, ou adaptador, é um padrão estrutural que converte a interface de uma classe em outra interface esperada pelo cliente. Ele permite a colaboração entre objetos cujas interfaces seriam incompatíveis.
+
+O adaptador implementa o contrato esperado pelo cliente e traduz as chamadas para a API do objeto adaptado. Essa tradução pode envolver nomes de métodos, ordem de argumentos, formatos de dados e resultados, respeitando o significado da operação.
+
+| Interface esperada | Tradução realizada | Interface existente |
+|---|---|---|
+| `enviar(destinatario, mensagem)` | Trocar o nome da operação e inverter os argumentos | `disparar(mensagem, destinatario)` |
+
+Na aula anterior, Builder organizava a construção de objetos. A partir desta aula, estudamos padrões estruturais: o foco passa a ser a organização das relações entre classes e objetos.
+
+## 3. Participantes
+
+| Papel | Participante no exemplo |
+|---|---|
+| Cliente | `PortalAcademico` |
+| Interface alvo (Target) | `Notificador` |
+| Adaptador (Adapter) | `NotificadorLegadoAdapter` |
+| Objeto adaptado (Adaptee) | `MensageiroLegado` |
+| Montagem dos objetos | `main` de `ExemploAdapter` |
+
+```text
+PortalAcademico --> Notificador
+                        ^
+                        | implementa
+              NotificadorLegadoAdapter
+                        |
+                        | mantém uma referência e delega
+                        v
+                 MensageiroLegado
+```
+
+Utilizaremos um **adaptador de objeto**: o adaptador recebe o objeto legado por composição. O portal conhece apenas `Notificador`; o adaptador conhece os detalhes necessários para chamar a biblioteca.
+
+## 4. Exemplo completo em Java
+
+O exemplo simula o envio de uma mensagem no console; não envia mensagens reais nem exige bibliotecas externas. A classe `MensageiroLegado` representa a API que não podemos modificar. Salve todo o bloco em `ExemploAdapter.java`:
+
+```java
+interface Notificador {
+    void enviar(String destinatario, String mensagem);
+}
+
+class MensageiroLegado {
+    public void disparar(String texto, String endereco) {
+        System.out.println("Destino: " + endereco);
+        System.out.println("Mensagem: " + texto);
+    }
+}
+
+class NotificadorLegadoAdapter implements Notificador {
+    private final MensageiroLegado mensageiro;
+
+    public NotificadorLegadoAdapter(MensageiroLegado mensageiro) {
+        this.mensageiro = java.util.Objects.requireNonNull(mensageiro);
+    }
+
+    @Override
+    public void enviar(String destinatario, String mensagem) {
+        mensageiro.disparar(mensagem, destinatario);
+    }
+}
+
+class PortalAcademico {
+    private final Notificador notificador;
+
+    public PortalAcademico(Notificador notificador) {
+        this.notificador = java.util.Objects.requireNonNull(notificador);
+    }
+
+    public void avisarPrazo(String email) {
+        notificador.enviar(email, "Inscrições abertas até sexta-feira.");
+    }
+}
+
+public class ExemploAdapter {
+    public static void main(String[] args) {
+        MensageiroLegado legado = new MensageiroLegado();
+        Notificador notificador = new NotificadorLegadoAdapter(legado);
+        PortalAcademico portal = new PortalAcademico(notificador);
+
+        portal.avisarPrazo("ana@exemplo.com");
+    }
+}
+```
+
+Execute com um JDK 17 ou superior:
+
+```bash
+javac -encoding UTF-8 ExemploAdapter.java
+java ExemploAdapter
+```
+
+Saída da execução:
+
+```text
+Destino: ana@exemplo.com
+Mensagem: Inscrições abertas até sexta-feira.
+```
+
+## 5. Acompanhe a colaboração
+
+1. O `main` cria o mensageiro legado e o fornece ao adaptador.
+2. O adaptador é passado ao portal como um `Notificador`, pois implementa essa interface.
+3. O portal chama `enviar(email, mensagem)` sem conhecer `MensageiroLegado`.
+4. O adaptador recebe a chamada e delega para `disparar(mensagem, email)`, ajustando a ordem dos argumentos.
+5. O mensageiro legado executa a operação e exibe os dados no console.
+
+O `main` conhece as classes concretas para montar a aplicação. A independência está no código de `PortalAcademico`: uma nova integração pode ser fornecida por outro adaptador que implemente `Notificador`, sem alterar `avisarPrazo()`.
+
+Para observar por que a adaptação é necessária, tente substituir temporariamente a criação do portal por:
+
+```java
+PortalAcademico portal = new PortalAcademico(legado);
+```
+
+O código não compila: `MensageiroLegado` não implementa `Notificador`. Ter um método com finalidade semelhante não torna os tipos compatíveis em Java. Restaure o adaptador para executar novamente.
+
+:::note Adaptar exige preservar o significado
+Não basta fazer os tipos compilarem. Se o adaptador repassasse os argumentos na ordem errada, a mensagem seria usada como endereço. Em outras integrações, também pode ser necessário converter unidades ou traduzir erros. O adaptador precisa respeitar o contrato esperado pelo cliente.
+:::
+
+Também existe adaptação por herança. Em Java, uma classe pode estender a classe legada e implementar a interface alvo, desde que a classe legada permita herança. A composição utilizada aqui permite receber uma instância já existente e evita prender o adaptador à superclasse legada.
+
+## 6. Quando utilizar?
+
+O padrão faz sentido quando precisamos integrar uma biblioteca externa, reutilizar código legado ou conectar componentes com contratos incompatíveis, preservando a interface utilizada pelo cliente.
+
+| Situação | Decisão possível |
+|---|---|
+| Uma biblioteca existente não implementa a interface esperada | Criar um Adapter que traduza as chamadas |
+| Uma classe nova está sob nosso controle e já pode seguir o contrato | Implementar a interface diretamente |
+| O cliente precisa conhecer muitas operações de um subsistema | Avaliar Facade, apresentado na próxima aula |
+
+Adapter concentra a tradução em um lugar, mas acrescenta uma classe e exige manutenção quando a API adaptada muda. Ele não resolve automaticamente diferenças de comportamento: uma biblioteca que apenas agenda o envio, por exemplo, pode não atender a um contrato que exige confirmação imediata de entrega.
+
+A distinção principal em relação a Facade está na intenção: Adapter compatibiliza uma interface existente com um contrato esperado; Facade oferece uma entrada mais simples para um subsistema.

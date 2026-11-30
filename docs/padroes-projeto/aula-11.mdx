@@ -1,0 +1,186 @@
+---
+id: aula-11-proxy
+title: "Aula 11 — Proxy"
+sidebar_label: "Aula 11 — Proxy"
+description: "Controle de acesso a objetos com Proxy, carregamento sob demanda em Java e comparação com Adapter e Facade."
+---
+
+# Proxy
+
+## 1. Problema: carregar materiais somente quando necessário
+
+Um portal acadêmico apresenta uma lista de apostilas. Carregar cada arquivo pode consumir tempo e memória, mas o estudante normalmente abre apenas alguns dos materiais disponíveis.
+
+Se o portal carregar todas as apostilas ao montar a lista, pagará esse custo mesmo pelos arquivos que nunca serão abertos. Colocar verificações de carregamento em cada tela também espalharia esse controle pelo código.
+
+O cliente precisa de uma operação simples, `exibir()`, sem ter de decidir quando criar o objeto responsável pelo carregamento do arquivo.
+
+**Pergunta:** como representar uma apostila desde a montagem da lista e adiar seu carregamento até o primeiro acesso?
+
+## 2. Intenção do padrão
+
+**Proxy**, ou procurador, é um padrão estrutural que fornece um substituto ou representante de outro objeto para controlar o acesso a ele.
+
+O proxy e o objeto real compartilham uma interface. O cliente utiliza esse contrato, enquanto o proxy decide como encaminhar a solicitação ao objeto real. Dependendo do objetivo, esse controle pode adiar a criação, verificar permissões ou representar um objeto remoto.
+
+| Tipo de proxy | Finalidade |
+|---|---|
+| Virtual | Adiar a criação ou o carregamento de um objeto custoso até que seja necessário |
+| De proteção | Verificar se uma operação pode ser executada pelo solicitante |
+| Remoto | Representar localmente um objeto acessado por comunicação remota |
+
+Nesta aula, implementaremos um **proxy virtual**. Na aula anterior, Facade simplificava o acesso a vários serviços. Aqui, preservamos o contrato do objeto representado e controlamos o momento de sua criação.
+
+## 3. Participantes
+
+| Papel | Participante no exemplo |
+|---|---|
+| Interface comum (Subject) | `MaterialDidatico` |
+| Objeto real (Real Subject) | `ApostilaPdf` |
+| Proxy | `ApostilaProxy` |
+| Cliente | `main` de `ExemploProxy` |
+
+```text
+ExemploProxy --> MaterialDidatico
+                      ^
+                      | implementado por
+                      +-- ApostilaProxy
+                      |       |
+                      |       | cria sob demanda e delega
+                      |       v
+                      +-- ApostilaPdf
+```
+
+O proxy guarda o nome do arquivo e uma referência inicialmente vazia para a apostila real. `ApostilaPdf` concentra o carregamento e a exibição; `ApostilaProxy` controla quando criar essa instância e a reutiliza nos acessos seguintes.
+
+## 4. Exemplo completo em Java
+
+O exemplo simula o carregamento e a exibição no console; não lê arquivos PDF nem exige bibliotecas externas. Salve todo o bloco em `ExemploProxy.java`:
+
+```java
+interface MaterialDidatico {
+    void exibir();
+}
+
+class ApostilaPdf implements MaterialDidatico {
+    private final String arquivo;
+
+    public ApostilaPdf(String arquivo) {
+        this.arquivo = arquivo;
+        carregar();
+    }
+
+    private void carregar() {
+        System.out.println("Carregando arquivo: " + arquivo);
+    }
+
+    @Override
+    public void exibir() {
+        System.out.println("Exibindo apostila: " + arquivo);
+    }
+}
+
+class ApostilaProxy implements MaterialDidatico {
+    private final String arquivo;
+    private ApostilaPdf apostilaReal;
+
+    public ApostilaProxy(String arquivo) {
+        if (arquivo == null || arquivo.isBlank()) {
+            throw new IllegalArgumentException("Informe o nome do arquivo.");
+        }
+        this.arquivo = arquivo;
+    }
+
+    @Override
+    public void exibir() {
+        if (apostilaReal == null) {
+            apostilaReal = new ApostilaPdf(arquivo);
+        }
+        apostilaReal.exibir();
+    }
+}
+
+public class ExemploProxy {
+    public static void main(String[] args) {
+        MaterialDidatico[] materiais = {
+            new ApostilaProxy("adapter.pdf"),
+            new ApostilaProxy("facade.pdf")
+        };
+
+        System.out.println("Lista de materiais criada.");
+
+        System.out.println("Primeiro acesso:");
+        materiais[0].exibir();
+
+        System.out.println("Segundo acesso:");
+        materiais[0].exibir();
+    }
+}
+```
+
+Execute com um JDK 17 ou superior:
+
+```bash
+javac -encoding UTF-8 ExemploProxy.java
+java ExemploProxy
+```
+
+Saída da execução:
+
+```text
+Lista de materiais criada.
+Primeiro acesso:
+Carregando arquivo: adapter.pdf
+Exibindo apostila: adapter.pdf
+Segundo acesso:
+Exibindo apostila: adapter.pdf
+```
+
+## 5. Acompanhe a colaboração
+
+1. O `main` cria dois proxies e os armazena pelo tipo `MaterialDidatico`. Nesse momento, nenhuma `ApostilaPdf` é criada.
+2. O cliente chama `exibir()` para o primeiro material, usando a interface comum.
+3. O proxy percebe que `apostilaReal` ainda é `null` e cria a apostila, cujo construtor simula o carregamento.
+4. O proxy delega a exibição para o objeto real.
+5. No segundo acesso, a referência já está preenchida. O proxy reutiliza a instância e delega a exibição sem repetir o carregamento.
+6. A apostila `facade.pdf` não é carregada, pois seu proxy nunca recebe uma chamada a `exibir()`.
+
+O cliente conhece a classe concreta ao montar a lista, mas as chamadas de exibição dependem apenas de `MaterialDidatico`. A apostila real e seu proxy oferecem a mesma operação; o proxy acrescenta o controle sobre o acesso ao objeto real.
+
+Para observar o carregamento independente do segundo material, acrescente ao final do `main`:
+
+```java
+materiais[1].exibir();
+```
+
+As seguintes linhas serão adicionadas à saída:
+
+```text
+Carregando arquivo: facade.pdf
+Exibindo apostila: facade.pdf
+```
+
+Cada proxy mantém sua própria referência. Dois proxies criados para o mesmo nome de arquivo poderiam carregar duas instâncias diferentes. Portanto, a reutilização deste exemplo ocorre por instância de proxy, e não por um cache global de arquivos.
+
+:::note Carregamento sob demanda e concorrência
+O exemplo executa em uma única thread. Se duas threads chamarem `exibir()` ao mesmo tempo, ambas poderão encontrar a referência vazia e criar objetos reais. O compartilhamento entre threads exige uma estratégia de sincronização e publicação segura da instância; o padrão, por si só, não oferece essa garantia.
+:::
+
+Adiar o carregamento também adia seu custo e suas possíveis falhas para o primeiro uso. Em uma implementação que realmente leia arquivos, erros de leitura precisariam ser tratados nesse momento. Após o carregamento, este proxy mantém o objeto real em memória enquanto permanecer alcançável.
+
+## 6. Quando utilizar?
+
+O padrão faz sentido quando precisamos controlar o acesso a um objeto mantendo uma interface comum: adiar uma operação custosa, verificar autorização antes de delegar ou representar um serviço remoto são exemplos frequentes.
+
+| Padrão | Intenção | Relação com a interface |
+|---|---|---|
+| Proxy | Controlar o acesso a um objeto | Compartilha o contrato do objeto representado |
+| Adapter | Compatibilizar interfaces | Traduz a API existente para o contrato esperado |
+| Facade | Simplificar o uso de um subsistema | Oferece uma entrada de nível mais alto |
+| Decorator | Acrescentar responsabilidades a um objeto | Preserva o contrato para permitir composição de comportamentos |
+
+Proxy e Decorator podem ter estruturas semelhantes, pois ambos podem envolver outro objeto e delegar chamadas. A distinção está na intenção: o proxy representa e controla o acesso ao objeto; o decorator acrescenta comportamentos que podem ser combinados. No exemplo, o objetivo é controlar a criação e o acesso à apostila real.
+
+Um proxy de proteção exigiria regras de autorização e um contexto confiável sobre o solicitante. Para que esse controle seja efetivo, os clientes não devem conseguir contorná-lo acessando diretamente o recurso protegido. O proxy virtual desta aula não implementa controle de permissões.
+
+Proxy acrescenta uma camada de indireção e pode tornar menos evidente quando uma operação executa trabalho custoso. Se o objeto for barato e sempre utilizado imediatamente, criá-lo diretamente pode ser suficiente. A escolha deve considerar o custo real de acesso e a necessidade de controle.
