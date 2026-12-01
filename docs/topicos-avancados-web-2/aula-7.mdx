@@ -94,7 +94,20 @@ Documento v1 → alteração → Documento v2
                          Cópia em outra região
 ```
 
-Replicação pode ter atraso. **Replicação não substitui backup:** uma cópia atualizada pode conter o mesmo erro da origem.
+A replicação pode ser **síncrona** ou **assíncrona**, conforme o momento em que a gravação é confirmada:
+
+| Modalidade | Confirmação da gravação | Compensação |
+|---|---|---|
+| **Síncrona** | A origem aguarda a confirmação das réplicas exigidas pela configuração. | Reduz o risco de perda de dados já confirmados em uma falha da origem, mas a espera pode aumentar a latência e afetar a disponibilidade. |
+| **Assíncrona** | A origem confirma a gravação sem esperar sua aplicação nas réplicas. | Evita essa espera, mas pode haver atraso e perda de alterações ainda não replicadas se a origem falhar. |
+
+```text
+Síncrona:   gravação → origem → confirmação da réplica → resposta
+Assíncrona: gravação → origem → resposta
+                          └──→ réplica, posteriormente
+```
+
+A quantidade de réplicas exigidas e o comportamento diante de falhas dependem do sistema e de sua configuração. **Replicação não substitui backup:** uma cópia atualizada pode conter o mesmo erro da origem.
 
 ## 8. Classes e ciclo de vida
 
