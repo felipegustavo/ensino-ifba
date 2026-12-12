@@ -1,0 +1,143 @@
+---
+id: aula-8
+title: "Aula 8 — Segurança, identidade e observabilidade em nuvem"
+sidebar_position: 9
+description: Responsabilidade compartilhada, IAM, monitoramento e observabilidade de serviços em nuvem.
+---
+
+## 1. Quem protege e acompanha o portal?
+
+O portal acadêmico utiliza serviços em nuvem. A equipe precisa controlar quem pode alterar recursos e perceber quando os alunos encontram falhas ou lentidão.
+
+**Objetivo:** reconhecer responsabilidades de segurança, controlar acessos e interpretar sinais de funcionamento do serviço.
+
+## 2. Responsabilidade compartilhada
+
+Na nuvem, a segurança é uma **responsabilidade compartilhada** entre o provedor e o cliente. A divisão varia conforme o serviço contratado.
+
+| Responsável | Exemplos de responsabilidades |
+|---|---|
+| Provedor | Segurança física dos centros de dados e operação da infraestrutura sob seu controle. |
+| Cliente | Identidades, permissões, dados e configurações que estão sob seu controle. |
+
+Em uma máquina virtual, o cliente geralmente administra o sistema operacional e suas atualizações. Em um serviço gerenciado, o provedor pode assumir essa tarefa, enquanto o cliente continua responsável por configurar acessos e proteger seus dados.
+
+- Consultar a divisão específica de cada serviço e contrato.
+- Uma configuração insegura de acesso pode expor dados mesmo quando a infraestrutura do provedor está protegida.
+
+## 3. Identidade, autenticação e autorização
+
+**IAM** (*Identity and Access Management*, ou gestão de identidades e acessos) reúne mecanismos para identificar entidades e controlar suas permissões.
+
+| Conceito | Pergunta | Exemplo |
+|---|---|---|
+| **Identidade** | Quem é a pessoa ou o serviço? | Conta da administradora ou identidade da aplicação. |
+| **Autenticação** | Como confirmar essa identidade? | Senha e segundo fator, ou credencial de serviço. |
+| **Autorização** | O que essa identidade pode fazer? | Ler documentos, mas não excluí-los. |
+
+Autenticar uma identidade não significa permitir todas as operações. Credenciais devem ser protegidas e o uso de autenticação multifator ajuda a reduzir o risco de acesso indevido.
+
+## 4. Usuários, grupos, papéis e políticas
+
+| Elemento | Papel conceitual | Exemplo |
+|---|---|---|
+| **Usuário** | Identidade associada a uma pessoa ou conta. | Conta de uma administradora. |
+| **Grupo** | Conjunto de usuários para facilitar a gestão de permissões. | Equipe de suporte. |
+| **Papel** | Conjunto de permissões assumido por uma identidade, geralmente por tempo limitado. | Aplicação assume um papel para ler documentos. |
+| **Política** | Regras que definem ações permitidas ou negadas sobre recursos, possivelmente sob condições. | Permitir leitura de um contêiner específico. |
+
+```text
+Aplicação → assume papel → política permite leitura → documentos
+```
+
+- Aplicar o **princípio do menor privilégio**: conceder apenas os acessos necessários à tarefa.
+- Revisar permissões, remover acessos desnecessários e evitar compartilhar credenciais.
+- Preferir credenciais temporárias para aplicações quando o serviço oferecer essa possibilidade.
+- Nomes, regras de avaliação e funcionamento dos papéis variam entre provedores.
+
+## 5. Monitoramento e observabilidade
+
+| Conceito | Foco | Exemplo |
+|---|---|---|
+| **Monitoramento** | Acompanhar sinais e condições conhecidas. | Alertar quando a taxa de erros ultrapassa um limiar. |
+| **Observabilidade** | Inferir o estado interno do sistema a partir de suas saídas. | Investigar por que apenas algumas matrículas estão lentas. |
+
+O monitoramento ajuda a detectar problemas previstos. A observabilidade combina evidências para investigar também comportamentos inesperados.
+
+Três sinais frequentemente usados são **métricas**, **logs** e **traces distribuídos**. Eles se complementam: uma métrica aponta o sintoma, logs registram eventos e um trace mostra o percurso de uma requisição.
+
+## 6. Métricas de infraestrutura e de serviço
+
+**Métricas** são valores numéricos medidos ao longo do tempo e geralmente agregados para análise.
+
+| Tipo | Exemplos | Pergunta |
+|---|---|---|
+| Infraestrutura | Uso de CPU, memória, disco e rede. | Os recursos estão próximos do limite? |
+| Serviço | Disponibilidade, latência e taxa de erros. | A experiência de quem usa o portal está adequada? |
+
+- **Disponibilidade:** proporção de tempo ou de requisições em que o serviço atende ao critério definido.
+- **Latência:** tempo gasto para responder a uma requisição; percentis ajudam a perceber respostas lentas que a média pode esconder.
+- **Taxa de erros:** proporção de requisições que falham segundo um critério definido.
+- **Saturação:** proximidade de um recurso em relação à sua capacidade, como uma fila cheia ou conexões esgotadas.
+
+CPU baixa, por exemplo, não garante que o portal esteja rápido: uma dependência externa pode estar atrasando as respostas.
+
+## 7. Logs estruturados e correlação
+
+**Logs** registram eventos, como uma matrícula iniciada ou uma falha de conexão. Logs estruturados organizam campos para facilitar buscas e filtros.
+
+```json
+{"evento":"matricula_falhou","servico":"portal","requisicao_id":"abc123","erro":"dependencia_indisponivel"}
+```
+
+Um identificador de requisição compartilhado entre componentes ajuda a **correlacionar** seus registros. Campos como horário, serviço e tipo de evento fornecem contexto para a investigação.
+
+Evitar registrar senhas, tokens ou dados pessoais desnecessários; controlar o acesso e o tempo de retenção dos logs.
+
+## 8. Rastreamento de uma requisição
+
+Um **trace distribuído** reúne o percurso de uma requisição por diferentes componentes. Cada etapa observada é um **span**, com informações como operação e duração.
+
+```text
+Trace da matrícula
+Portal (1200 ms)
+├── Serviço de alunos (100 ms)
+└── Serviço de matrícula (1000 ms)
+    └── Banco de dados (850 ms)
+```
+
+O contexto do trace precisa ser propagado entre os componentes para relacionar os spans. No exemplo, o banco é um ponto inicial de investigação da lentidão; a duração, sozinha, não prova a causa. Trechos não instrumentados podem não aparecer.
+
+## 9. Dashboards e alertas
+
+Um **dashboard** reúne gráficos e indicadores para acompanhar o serviço. Um **alerta** avisa a equipe quando uma condição exige atenção.
+
+| Prática | Exemplo |
+|---|---|
+| Escolher sinais relevantes | Exibir latência e erros de matrícula junto ao uso de recursos. |
+| Definir limiar e duração | Alertar se a taxa de erros ficar acima do limite por vários minutos. |
+| Reduzir ruído | Agrupar alertas relacionados, evitar duplicações e revisar os que não geram ação. |
+| Definir resposta | Indicar responsável, impacto e procedimento inicial de investigação. |
+
+Um pico breve pode não justificar um chamado; por outro lado, a duração escolhida não deve atrasar a resposta a uma falha grave. Limiares devem ser ajustados ao comportamento e à importância do serviço.
+
+## 10. SLI, SLO e SLA
+
+| Termo | Significado | Exemplo para o portal |
+|---|---|---|
+| **SLI** — indicador de nível de serviço | Medida do comportamento observado, com critério definido. | Percentual de requisições de matrícula bem-sucedidas em 30 dias. |
+| **SLO** — objetivo de nível de serviço | Meta para um SLI em uma janela de tempo. | Pelo menos 99,9% dessas requisições bem-sucedidas em 30 dias. |
+| **SLA** — acordo de nível de serviço | Compromisso formal com condições e consequências definidas. | Contrato prevê uma meta de disponibilidade e créditos se as condições forem descumpridas. |
+
+O SLI precisa definir o que conta como sucesso e quais requisições entram no cálculo. O SLO orienta decisões operacionais; o SLA depende dos termos acordados e pode usar critérios diferentes.
+
+## 11. Custo, retenção e proteção da telemetria
+
+Métricas, logs e traces geram dados de **telemetria** que precisam ser coletados, armazenados e consultados.
+
+- Ajustar volume e detalhamento à necessidade: frequência de métricas, quantidade de logs e amostragem de traces afetam custo e capacidade de investigação.
+- Definir **retenção** conforme necessidade operacional, obrigações aplicáveis e custo; dados antigos podem ser agregados ou excluídos por regras apropriadas.
+- Proteger dados em trânsito e em repouso, limitar acessos e evitar informações sensíveis desnecessárias.
+- A amostragem reduz o volume de traces, mas pode deixar de registrar uma requisição relevante.
+
+No portal, a equipe pode acompanhar erros de matrícula em um dashboard, receber um alerta persistente e usar logs correlacionados e traces para investigar o caminho afetado.
