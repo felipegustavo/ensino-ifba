@@ -1,0 +1,552 @@
+---
+id: aula-06-responsividade-css
+title: "Aula 6 — Responsividade com CSS"
+sidebar_label: "Aula 6 — Responsividade com CSS"
+sidebar_position: 7
+description: "Viewport, mobile first, dimensões flexíveis, media queries, imagens e tipografia responsivas, com exemplo completo e exercícios."
+---
+
+Na [Aula 5](./aula-5.mdx), organizamos páginas com Flexbox e Grid. Agora vamos combinar esses recursos com dimensões flexíveis e **media queries** para construir interfaces que se adaptem ao espaço disponível.
+
+## 1. O que é uma página responsiva?
+
+Uma página responsiva reorganiza sua apresentação para manter o conteúdo legível e os controles utilizáveis em diferentes tamanhos de tela. Isso envolve mais do que diminuir tudo: colunas podem se empilhar, menus podem quebrar linha e imagens devem respeitar o espaço disponível.
+
+Considere um portal de oficinas. Em uma janela larga, os cartões podem aparecer lado a lado; em uma janela estreita, ficam um abaixo do outro. O conteúdo continua disponível nas duas situações.
+
+| Necessidade | Estratégia |
+|---|---|
+| Evitar uma página larga demais no celular | Contêiner flexível com largura máxima |
+| Reorganizar cartões | Flexbox ou Grid, com ou sem media queries |
+| Evitar que imagens ultrapassem o contêiner | Limitar sua largura e preservar a proporção |
+| Manter textos confortáveis | Tamanho legível, entrelinha e limite de largura |
+| Adaptar a navegação | Permitir quebra de linha e áreas de clique confortáveis |
+
+Responsividade depende do **espaço disponível**, não apenas do nome do dispositivo. Um computador pode apresentar uma janela estreita; o zoom também pode reduzir o espaço de layout disponível em pixels CSS.
+
+## 2. Viewport e configuração inicial
+
+A **viewport** é a área pela qual visualizamos a página no navegador. Nas media queries de largura, trabalhamos com a viewport de layout, medida em pixels CSS, que não correspondem necessariamente aos pixels físicos da tela.
+
+Inclua esta configuração no `<head>`:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+```
+
+| Parte | Função |
+|---|---|
+| `name="viewport"` | Identifica a configuração da viewport |
+| `width=device-width` | Solicita que a largura de layout acompanhe a largura do dispositivo em pixels CSS |
+| `initial-scale=1.0` | Define a escala inicial |
+
+Sem essa configuração, navegadores móveis podem usar uma viewport virtual mais larga e reduzir visualmente a página. A tag não torna um layout responsivo sozinha: o CSS ainda precisa permitir a adaptação.
+
+:::note Preserve o zoom
+Não acrescente `user-scalable=no` ou limites que impeçam ampliar a página. O zoom é importante para a leitura e deve fazer parte dos testes.
+:::
+
+## 3. Dimensões flexíveis e limites
+
+### 3.1. Largura fixa e largura fluida
+
+Uma largura fixa pode ultrapassar uma janela estreita:
+
+```css
+/* Exemplo problemático em telas estreitas */
+.container {
+    width: 1100px;
+}
+```
+
+Uma alternativa combina largura flexível, limite máximo e centralização:
+
+```css
+* {
+    box-sizing: border-box;
+}
+
+.container {
+    width: 100%;
+    max-width: 72rem;
+    padding-inline: 1rem;
+    margin-inline: auto;
+}
+```
+
+Com `border-box`, bordas e preenchimentos participam da largura definida. O contêiner ocupa o espaço disponível até atingir `72rem`, deixando preenchimento interno nas laterais. As margens automáticas o centralizam quando sobra espaço.
+
+Outra forma, utilizada na aula anterior, é:
+
+```css
+.container {
+    width: min(100% - 2rem, 72rem);
+    margin-inline: auto;
+}
+```
+
+`min()` escolhe o menor valor: a largura disponível menos `2rem` ou o limite de `72rem`. Nesse exemplo, a folga lateral vem da própria largura calculada. Escolha uma das estratégias conforme o projeto.
+
+### 3.2. Unidades e funções úteis
+
+| Recurso | Referência ou finalidade | Exemplo |
+|---|---|---|
+| `%` | Referência depende da propriedade; em `width`, normalmente é o bloco que contém o elemento | `width: 100%` |
+| `rem` | Tamanho da fonte do elemento raiz | `padding: 1rem` |
+| `em` | Em `font-size`, fonte do pai; em muitas outras propriedades, fonte do próprio elemento | `padding: 0.75em` |
+| `vw` | 1% da largura da viewport | `font-size: 4vw` |
+| `ch` | Medida baseada na largura do caractere “0” da fonte | `max-width: 65ch` |
+| `min()` | Escolhe o menor valor | `width: min(100%, 40rem)` |
+| `clamp()` | Limita um valor preferido entre mínimo e máximo | `font-size: clamp(2rem, 1rem + 3vw, 3rem)` |
+
+Usar `%` ou `rem` não garante responsividade por si só. É necessário observar o conjunto de dimensões, conteúdo e regras de layout.
+
+### 3.3. Alturas e conteúdo variável
+
+Evite fixar a altura de caixas de texto sem necessidade:
+
+```css
+.cartao {
+    min-height: 12rem;
+    padding: 1rem;
+}
+```
+
+`min-height` estabelece um mínimo, mas permite crescer quando há mais conteúdo. Uma altura fixa poderia cortar ou fazer transbordar um título maior, especialmente com zoom.
+
+## 4. Mobile first e media queries
+
+### 4.1. Começar pela tela estreita
+
+Na estratégia **mobile first**, escrevemos primeiro um layout adequado a espaços estreitos. Acrescentamos mudanças quando há espaço para uma composição mais ampla.
+
+```css
+.grade {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+}
+
+@media (min-width: 40rem) {
+    .grade {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 64rem) {
+    .grade {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+```
+
+As regras fora de `@media` valem em todas as larguras. A partir de `40rem`, a grade ganha duas colunas; a partir de `64rem`, ganha três. Na faixa mais larga, as duas condições são verdadeiras. Como os seletores têm a mesma especificidade, a declaração posterior vence para `grid-template-columns`.
+
+Os valores são exemplos, não padrões obrigatórios para celular, tablet ou computador. Em media queries, unidades como `rem` são baseadas no tamanho inicial da fonte do navegador, e não em uma redefinição de `font-size` feita no `html` pela página.
+
+### 4.2. Entendendo a condição
+
+```css
+@media (min-width: 48rem) {
+    .menu {
+        justify-content: flex-end;
+    }
+}
+```
+
+| Parte | Significado |
+|---|---|
+| `@media` | Aplica regras quando a condição é atendida |
+| `(min-width: 48rem)` | Largura da viewport maior ou igual ao limite |
+| `.menu` | Elementos que recebem a regra |
+| `justify-content: flex-end` | Alteração aplicada nessa condição |
+
+`max-width` faz o caminho inverso: aplica a regra até um limite, inclusive. Também podemos combinar condições com `and`:
+
+```css
+@media (min-width: 64rem) and (min-height: 40rem) {
+    .painel {
+        position: sticky;
+        top: 1rem;
+    }
+}
+```
+
+Nesse caso, largura e altura precisam atender aos limites. A condição pode evitar um painel aderente em janelas baixas, mas ainda é necessário testar se o conteúdo do painel cabe na área visível.
+
+### 4.3. Escolher breakpoints pelo conteúdo
+
+Um **breakpoint** é um ponto em que alteramos o layout. Para escolhê-lo:
+
+1. Comece com uma coluna e uma janela estreita.
+2. Aumente gradualmente a largura.
+3. Observe quando duas colunas passam a ter espaço confortável.
+4. Adicione uma media query nesse ponto.
+5. Teste imediatamente antes e depois do limite, inclusive com textos maiores.
+
+:::tip Nem toda adaptação exige uma media query
+Quebra de linha no Flexbox, imagens flexíveis e colunas automáticas do Grid já respondem ao espaço disponível. Use breakpoints quando houver uma mudança de composição a realizar.
+:::
+
+## 5. Flexbox e Grid na responsividade
+
+### 5.1. Menu que quebra linha
+
+```css
+.menu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.menu a {
+    padding: 0.75rem 1rem;
+}
+```
+
+Quando faltar espaço, os links passam para outra linha. Em uma introdução, esse menu é uma alternativa simples a um menu recolhível, que exigiria também controlar interação, foco e estado de abertura.
+
+### 5.2. Cartões com colunas automáticas
+
+```css
+.grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: 1rem;
+}
+```
+
+O Grid acomoda quantas colunas couberem. O mínimo desejado é `16rem`, mas `min(100%, 16rem)` permite reduzi-lo quando o contêiner é menor. O máximo `1fr` distribui o espaço restante. Essa regra pode substituir as media queries de colunas do exemplo anterior; não é necessário usar as duas estratégias ao mesmo tempo.
+
+### 5.3. Textos longos e tamanho mínimo
+
+```css
+.conteudo {
+    min-width: 0;
+}
+
+.cartao {
+    overflow-wrap: anywhere;
+}
+```
+
+Itens flex e grid podem ter um mínimo automático baseado no conteúdo. `min-width: 0` permite que um item encolha; `overflow-wrap: anywhere` permite quebrar sequências longas quando necessário. Cada regra resolve uma parte do problema.
+
+Não use `overflow-x: hidden` na página apenas para esconder um defeito: isso pode tornar conteúdo inacessível sem corrigir o elemento que ultrapassa a largura.
+
+## 6. Imagens, vídeos e tipografia
+
+### 6.1. Preservar a proporção das imagens
+
+```html
+<img src="laboratorio.jpg" alt="Bancadas com computadores no laboratório"
+     width="1200" height="800">
+```
+
+```css
+img, video {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+```
+
+No exemplo, o arquivo deve existir e ter a proporção indicada. Os atributos `width` e `height` ajudam o navegador a reservar espaço antes do carregamento; o CSS permite reduzir a imagem sem distorcê-la. `max-width` limita o tamanho, mas não força uma imagem pequena a preencher toda a largura.
+
+Se for necessário preencher uma área padronizada, podemos aceitar um recorte:
+
+```css
+.capa {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+```
+
+`object-fit: cover` preserva a proporção do conteúdo e recorta o excedente. Verifique se o recorte não remove informações importantes. Reduzir visualmente uma imagem com CSS não reduz o tamanho do arquivo baixado; a escolha de arquivos menores e recursos como `srcset` pode ser aprofundada posteriormente.
+
+### 6.2. Tipografia flexível
+
+```css
+body {
+    font-size: 1rem;
+    line-height: 1.6;
+}
+
+h1 {
+    font-size: clamp(2rem, 1rem + 3vw, 3rem);
+    line-height: 1.2;
+}
+
+.introducao {
+    max-width: 65ch;
+}
+```
+
+O título tem mínimo de `2rem`, valor preferido de `1rem + 3vw` e máximo de `3rem`. O limite de `65ch` ajuda a evitar linhas de texto excessivamente longas; não é uma contagem exata de caracteres.
+
+Evite definir toda a tipografia apenas em `vw`: o texto pode ficar pequeno demais em telas estreitas e responder mal à ampliação. Mesmo combinando unidades e limites, teste o zoom e a legibilidade.
+
+## 7. Exemplo completo — Portal de oficinas responsivo
+
+Crie `oficinas.html` e `responsivo.css` na mesma pasta. Este exemplo funciona sem imagens externas e pode ser aberto diretamente no navegador.
+
+### 7.1. HTML
+
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oficinas do campus</title>
+    <link rel="stylesheet" href="responsivo.css">
+</head>
+<body>
+    <header class="cabecalho">
+        <div class="container barra">
+            <a class="marca" href="#inicio">Oficinas do campus</a>
+            <nav class="menu" aria-label="Navegação principal">
+                <a href="#oficinas">Oficinas</a>
+                <a href="#orientacoes">Orientações</a>
+                <a href="#contato">Contato</a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="inicio" class="container">
+        <section class="abertura" aria-labelledby="titulo">
+            <h1 id="titulo">Aprenda a construir para a Web</h1>
+            <p class="introducao">Pratique HTML, CSS e JavaScript em oficinas
+                gratuitas no laboratório de informática.</p>
+        </section>
+
+        <div class="layout">
+            <section id="oficinas" aria-labelledby="titulo-oficinas">
+                <h2 id="titulo-oficinas">Oficinas disponíveis</h2>
+                <div class="grade">
+                    <article class="cartao">
+                        <h3>HTML semântico</h3>
+                        <p>Organize o conteúdo com títulos, seções e formulários.</p>
+                        <a href="#contato">Consultar inscrição em HTML</a>
+                    </article>
+                    <article class="cartao">
+                        <h3>CSS responsivo</h3>
+                        <p>Crie layouts que se adaptam ao espaço disponível.</p>
+                        <a href="#contato">Consultar inscrição em CSS</a>
+                    </article>
+                    <article class="cartao">
+                        <h3>JavaScript no frontend</h3>
+                        <p>Adicione interatividade aos componentes da página.</p>
+                        <a href="#contato">Consultar inscrição em JavaScript</a>
+                    </article>
+                </div>
+            </section>
+
+            <aside id="orientacoes" class="painel" aria-labelledby="titulo-orientacoes">
+                <h2 id="titulo-orientacoes">Antes de participar</h2>
+                <p>Consulte os horários com a coordenação e leve suas dúvidas.</p>
+                <p>Não é necessário ter computador próprio.</p>
+            </aside>
+        </div>
+    </main>
+
+    <footer id="contato" class="container rodape">
+        <h2>Contato</h2>
+        <p>Procure a coordenação do curso para consultar vagas e horários.</p>
+    </footer>
+</body>
+</html>
+```
+
+### 7.2. CSS
+
+```css
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #1e293b;
+    background-color: #f1f5f9;
+    overflow-wrap: anywhere;
+}
+
+.container {
+    width: min(100% - 2rem, 76rem);
+    margin-inline: auto;
+}
+
+a {
+    color: #1e3a8a;
+}
+
+a:focus-visible {
+    outline: 3px solid #92400e;
+    outline-offset: 4px;
+}
+
+.cabecalho {
+    background-color: white;
+    border-bottom: 1px solid #cbd5e1;
+}
+
+.barra {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    padding-block: 1rem;
+}
+
+.marca {
+    font-weight: bold;
+}
+
+.menu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.menu a {
+    padding: 0.75rem;
+}
+
+.abertura {
+    padding-block: clamp(2rem, 1rem + 3vw, 4rem);
+}
+
+h1, h2, h3 {
+    margin-top: 0;
+    line-height: 1.2;
+}
+
+h1 {
+    max-width: 22ch;
+    font-size: clamp(2rem, 1rem + 3vw, 3rem);
+}
+
+.introducao {
+    max-width: 65ch;
+}
+
+.layout, .grade {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+}
+
+.layout {
+    align-items: start;
+}
+
+.layout > * {
+    min-width: 0;
+}
+
+.cartao, .painel {
+    padding: 1.25rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+    background-color: white;
+}
+
+.cartao a {
+    display: inline-block;
+    padding-block: 0.5rem;
+}
+
+.rodape {
+    margin-top: 2rem;
+    padding-block: 2rem;
+    border-top: 1px solid #cbd5e1;
+}
+
+@media (min-width: 42rem) {
+    .barra {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .grade {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 70rem) {
+    .layout {
+        grid-template-columns: minmax(0, 1fr) 17rem;
+        gap: 1.5rem;
+    }
+
+    .grade {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+```
+
+Em espaços estreitos, o conteúdo aparece em uma coluna. A partir de `42rem`, os cartões usam duas colunas e a barra do cabeçalho pode distribuir marca e menu horizontalmente. A partir de `70rem`, os cartões usam três colunas e as orientações ocupam uma coluna lateral.
+
+O HTML mantém a mesma ordem de leitura em todas as larguras. O menu permanece visível e pode quebrar linha. Os links de inscrição levam ao contato e não realizam um cadastro.
+
+## 8. Prática guiada e inspeção no navegador
+
+1. Abra `oficinas.html` e confira o carregamento do CSS.
+2. Ative o modo de visualização responsiva das ferramentas de desenvolvimento.
+3. Teste larguras de aproximadamente 320, 375, 768, 1024 e 1440 pixels CSS. Arraste também entre esses valores.
+4. Inspecione `.grade` e observe quais media queries estão ativas.
+5. Teste imediatamente antes e depois dos dois breakpoints. Explique por que o segundo também mantém verdadeira a primeira condição.
+6. Amplie a página para 200%. Verifique textos, links e possíveis sobreposições.
+7. Substitua um título por uma frase longa e confira se o cartão cresce.
+8. Troque temporariamente a largura de `.container` por `1100px`. Observe a rolagem horizontal e restaure a regra original.
+9. Remova temporariamente as regras de colunas dentro das media queries e aplique à grade a versão com `auto-fit` da seção 5. Compare os pontos de mudança.
+10. Navegue com Tab e Enter. Confira foco visível, ordem de navegação e acesso a todos os links.
+
+As alterações no painel de estilos são temporárias. Registre no arquivo as mudanças que deseja manter. Quando possível, confira também em um celular: a simulação ajuda, mas não reproduz todos os aspectos de um dispositivo real.
+
+### Diagnóstico de problemas frequentes
+
+| Sintoma | O que investigar |
+|---|---|
+| Página inteira com rolagem horizontal | Larguras fixas, mínimos de itens e elementos que ultrapassam o contêiner |
+| Imagem ultrapassa o cartão | Ausência de `max-width: 100%` ou dimensões conflitantes |
+| Texto cortado após ampliar | Altura fixa ou conteúdo escondido por `overflow` |
+| Media query parece não funcionar | Sintaxe, largura efetiva, viewport e regras posteriores na cascata |
+| Menu invade outra área | Falta de quebra de linha ou posicionamento inadequado |
+
+## 9. Atividade proposta — Página de evento responsiva
+
+Crie uma página para um evento do campus com cabeçalho, navegação, apresentação, pelo menos quatro atividades e uma área de orientações.
+
+1. Use HTML semântico, a configuração da viewport e uma folha CSS externa.
+2. Comece com uma coluna, mantendo todo o conteúdo acessível em uma largura de 320 pixels CSS.
+3. Defina um contêiner flexível com largura máxima e folga nas laterais.
+4. Use Flexbox na navegação e Grid nas atividades.
+5. Crie pelo menos dois breakpoints escolhidos conforme o conteúdo e explique cada mudança.
+6. Inclua uma imagem local, com texto alternativo adequado e dimensões que preservem sua proporção.
+7. Use `clamp()` em um título e verifique o resultado com zoom.
+8. Teste textos longos, larguras intermediárias e navegação por teclado.
+
+**Entrega:** arquivos HTML, CSS e imagem utilizada, acompanhados de uma explicação dos breakpoints e de registros da página em três larguras diferentes. Informe também um problema encontrado durante os testes e como foi corrigido.
+
+## 10. Questões de revisão
+
+1. Por que responsividade não significa apenas diminuir os elementos?
+2. Qual é a função da meta tag viewport? Por que ela não resolve o layout sozinha?
+3. Como `width`, `max-width` e `box-sizing` colaboram em um contêiner flexível?
+4. O que caracteriza a estratégia mobile first?
+5. Em que situações duas media queries de `min-width` podem estar ativas ao mesmo tempo?
+6. Por que os breakpoints devem considerar o conteúdo?
+7. Como Flexbox e Grid podem adaptar o layout sem media queries?
+8. Qual a diferença entre permitir que um item encolha e permitir que seu texto quebre?
+9. Como preservar a proporção de uma imagem? Quando `object-fit: cover` pode ser inadequado?
+10. O que representam os três valores de `clamp()`?
+11. Por que esconder a rolagem horizontal pode mascarar um problema?
+12. O que deve ser observado nos testes de zoom e navegação por teclado?

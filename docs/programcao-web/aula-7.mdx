@@ -1,0 +1,687 @@
+---
+id: aula-07-introducao-javascript
+title: "Aula 7 — Introdução ao JavaScript no frontend"
+sidebar_label: "Aula 7 — JavaScript no frontend"
+sidebar_position: 8
+description: "Fundamentos de JavaScript, variáveis, funções, arrays, DOM, eventos e formulários, com exemplo completo de interatividade no navegador."
+---
+
+Na [Aula 6](./aula-6.mdx), adaptamos a apresentação das páginas ao espaço disponível. Agora vamos usar **JavaScript** para responder às ações do usuário e atualizar o conteúdo da interface sem recarregar a página.
+
+## 1. O papel do JavaScript no frontend
+
+No frontend, JavaScript executa no navegador e permite adicionar comportamento às páginas. Podemos ler campos, responder a cliques, alterar textos e criar elementos.
+
+| Tecnologia | Responsabilidade | Exemplo |
+|---|---|---|
+| HTML | Estrutura e significado | Um formulário com campo e botão |
+| CSS | Apresentação e layout | Cores, espaçamento e adaptação à tela |
+| JavaScript | Comportamento | Ler o formulário e adicionar um item à lista |
+
+O navegador também oferece recursos que a linguagem pode utilizar, como `document` para acessar a página e `console` para depuração. Esses recursos são **APIs do navegador**; não são a mesma coisa que a sintaxe da linguagem.
+
+JavaScript e Java são linguagens diferentes. Nesta aula, o código será executado no navegador, sem Spring Boot, bibliotecas ou frameworks. Os dados do exemplo ficarão apenas na memória da página e serão perdidos ao recarregá-la.
+
+## 2. Como executar JavaScript na página
+
+### 2.1. Arquivo externo com `defer`
+
+Crie `index.html` e `script.js` na mesma pasta:
+
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Primeiro JavaScript</title>
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <h1>JavaScript no navegador</h1>
+    <p id="mensagem">Aguardando o script.</p>
+</body>
+</html>
+```
+
+```javascript
+console.log("O arquivo JavaScript foi carregado.");
+
+const mensagem = document.querySelector("#mensagem");
+mensagem.textContent = "Olá! Este texto foi atualizado pelo JavaScript.";
+```
+
+O atributo `defer`, em um script clássico externo como esse, permite baixar o arquivo durante a leitura do HTML e executá-lo depois que o documento foi analisado. Assim, o parágrafo já existe quando o código o procura. Scripts externos com `defer` preservam sua ordem no documento.
+
+Também é possível escrever código em uma tag `<script>` dentro do HTML. Vamos preferir arquivos externos para separar responsabilidades. O atributo `defer` não tem efeito em um script clássico sem `src`.
+
+### 2.2. Console e primeiros erros
+
+Abra as ferramentas de desenvolvimento e selecione o painel **Console**. A mensagem de `console.log` aparece ali, não dentro da página.
+
+```javascript
+// Comentário de uma linha
+console.log("Turma de Programação Web");
+
+/* Comentário
+   de várias linhas */
+console.log(2 + 3);
+```
+
+JavaScript diferencia letras maiúsculas e minúsculas: `mensagem` e `Mensagem` são nomes diferentes. Textos precisam de aspas ou crases. Nesta aula, usaremos ponto e vírgula ao final das instruções.
+
+Se nada acontecer, confira o caminho do arquivo e a primeira mensagem de erro no Console. Clique no local indicado para encontrar a linha correspondente.
+
+## 3. Variáveis, constantes e tipos
+
+### 3.1. `const` e `let`
+
+```javascript
+const curso = "Programação Web";
+let quantidade = 0;
+
+quantidade = quantidade + 1;
+console.log(curso, quantidade);
+```
+
+Use `const` quando não precisar reatribuir a variável. Use `let` quando o valor associado a ela precisar ser substituído. As duas declarações têm escopo de bloco: uma variável criada dentro de um bloco não fica automaticamente disponível fora dele.
+
+```javascript
+const limite = 5;
+// limite = 10; // Causaria erro: não é possível reatribuir uma const.
+
+let vagas = 3;
+vagas = 2; // Reatribuição permitida.
+```
+
+`const` não torna arrays e objetos imutáveis. Ela impede trocar a referência armazenada pela variável, mas ainda permite modificar o conteúdo do array ou do objeto.
+
+### 3.2. Tipos comuns
+
+| Tipo | Exemplo | Uso |
+|---|---|---|
+| `string` | `"CSS responsivo"` | Texto |
+| `number` | `10`, `2.5` | Números |
+| `boolean` | `true`, `false` | Condições e estados |
+| `undefined` | `let resposta;` | Valor ainda não atribuído nesse exemplo |
+| `null` | `const selecionado = null;` | Ausência de valor indicada explicitamente |
+| `object` | `{ titulo: "HTML", vagas: 12 }` | Dados agrupados |
+
+Arrays são objetos usados para organizar sequências. Funções também são valores e podem ser passadas como argumentos.
+
+```javascript
+const titulo = "Oficina de CSS";
+const vagas = 12;
+const gratuita = true;
+
+console.log(typeof titulo); // "string"
+console.log(typeof vagas); // "number"
+console.log(typeof gratuita); // "boolean"
+```
+
+O tipo pertence ao valor. JavaScript permite que uma variável declarada com `let` receba valores de tipos diferentes, mas manter um uso consistente facilita a compreensão.
+
+### 3.3. Textos e template literals
+
+```javascript
+const nome = "Ana";
+const quantidade = 2;
+const resumo = `${nome} selecionou ${quantidade} oficinas.`;
+
+console.log(resumo);
+```
+
+As crases delimitam um **template literal**. Dentro dele, `${...}` permite inserir o resultado de uma expressão. Aspas simples ou duplas não fazem essa interpolação.
+
+Os trechos desta aula são exemplos independentes. Se copiar vários para o mesmo arquivo, evite declarar o mesmo nome com `const` ou `let` mais de uma vez no mesmo escopo.
+
+## 4. Operadores, conversão e condições
+
+### 4.1. Operadores básicos
+
+| Grupo | Operadores | Exemplo |
+|---|---|---|
+| Aritméticos | `+`, `-`, `*`, `/`, `%` | `10 % 3` resulta em `1` |
+| Atribuição | `=`, `+=`, `-=` | `quantidade += 1` |
+| Comparação | `===`, `!==`, `>`, `<`, `>=`, `<=` | `vagas > 0` |
+| Lógicos | `&&`, `\|\|`, `!` | `temVaga && inscricoesAbertas` |
+
+`=` atribui um valor. `===` compara sem converter os tipos dos operandos. Prefira comparações estritas para evitar conversões inesperadas.
+
+```javascript
+console.log(2 === "2"); // false
+console.log(2 === 2); // true
+console.log("2" + 1); // "21": concatenação de texto
+console.log(2 + 1); // 3: soma
+```
+
+### 4.2. Valores de campos e conversão
+
+A propriedade `value` de um campo `<input>` retorna uma string, inclusive em um campo `type="number"`.
+
+```javascript
+const texto = "12";
+const quantidade = Number(texto);
+
+console.log(quantidade + 1); // 13
+console.log(Number("abc")); // NaN
+```
+
+`NaN` representa um resultado numérico inválido. Podemos verificá-lo com `Number.isNaN(valor)`. Atenção: `Number("")` resulta em `0`, por isso é importante verificar o preenchimento antes da conversão.
+
+```javascript
+const entrada = " 3 ";
+const textoLimpo = entrada.trim();
+const quantidade = Number(textoLimpo);
+
+if (textoLimpo === "" || !Number.isInteger(quantidade) || quantidade <= 0) {
+    console.log("Informe uma quantidade inteira maior que zero.");
+} else {
+    console.log(`Quantidade válida: ${quantidade}`);
+}
+```
+
+`trim()` retorna uma nova string sem espaços nas extremidades. `Number.isInteger()` verifica se o valor é um número inteiro.
+
+### 4.3. Decidir com `if` e `else`
+
+```javascript
+const vagas = 4;
+const inscricoesAbertas = true;
+
+if (inscricoesAbertas && vagas > 0) {
+    console.log("É possível solicitar uma inscrição.");
+} else if (!inscricoesAbertas) {
+    console.log("As inscrições estão encerradas.");
+} else {
+    console.log("Não há vagas disponíveis.");
+}
+```
+
+`&&` exige que ambas as condições sejam verdadeiras nesse exemplo; `||` aceita que pelo menos uma seja verdadeira; `!` nega a condição. O código executa apenas o primeiro bloco cuja condição for atendida, ou o `else` quando nenhum for.
+
+## 5. Funções, arrays e objetos
+
+### 5.1. Funções para organizar ações
+
+Uma função agrupa instruções que podem ser executadas quando necessário. Os parâmetros recebem valores, e `return` devolve um resultado e encerra aquela execução da função.
+
+```javascript
+function criarResumo(nome, quantidade) {
+    return `${nome} selecionou ${quantidade} oficinas.`;
+}
+
+const resumo = criarResumo("Ana", 2);
+console.log(resumo);
+```
+
+Declarar a função não executa seu corpo. A chamada `criarResumo("Ana", 2)` faz isso. Uma função sem `return` explícito devolve `undefined` ao terminar.
+
+### 5.2. Arrays e repetição
+
+```javascript
+const oficinas = ["HTML", "CSS", "JavaScript"];
+
+console.log(oficinas[0]); // "HTML": o primeiro índice é zero
+console.log(oficinas.length); // 3
+
+oficinas.push("Acessibilidade");
+
+for (const oficina of oficinas) {
+    console.log(oficina);
+}
+```
+
+`push()` adiciona ao final do array. `for...of` percorre seus valores. A alteração é permitida com `const` porque o array é modificado sem reatribuir a variável.
+
+### 5.3. Objetos para agrupar informações
+
+```javascript
+const oficina = {
+    titulo: "CSS responsivo",
+    vagas: 12,
+    gratuita: true
+};
+
+console.log(oficina.titulo);
+oficina.vagas = 11;
+```
+
+As propriedades associam nomes a valores. Um array pode conter vários objetos desse tipo para representar uma coleção de oficinas. Nesta introdução, vamos usar um array de strings no exemplo completo para manter o foco na interação com a página.
+
+## 6. DOM: acessar e modificar a página
+
+O **DOM (Document Object Model)** representa o documento como uma árvore de objetos. O navegador constrói essa representação a partir do HTML, e JavaScript pode consultá-la e modificá-la.
+
+```text
+document
+└── html
+    ├── head
+    └── body
+        ├── h1
+        ├── form
+        └── ul
+```
+
+### 6.1. Selecionar elementos
+
+```html
+<p id="mensagem">Nenhuma oficina selecionada.</p>
+<button class="acao" type="button">Selecionar</button>
+```
+
+```javascript
+const mensagem = document.querySelector("#mensagem");
+const botoes = document.querySelectorAll(".acao");
+
+mensagem.textContent = "Escolha uma oficina para começar.";
+
+for (const botao of botoes) {
+    console.log(botao.textContent);
+}
+```
+
+`querySelector()` recebe um seletor CSS e retorna o primeiro elemento correspondente, ou `null` quando não encontra. `querySelectorAll()` retorna uma coleção estática dos elementos encontrados, que pode ser percorrida com `for...of`.
+
+Se `mensagem` for `null`, acessar `mensagem.textContent` causará um erro. Confira o seletor, a existência do elemento e o momento em que o script executa.
+
+### 6.2. Texto, classes e propriedades
+
+```javascript
+mensagem.textContent = "Oficina adicionada!";
+mensagem.classList.add("sucesso");
+mensagem.classList.remove("erro");
+```
+
+As classes devem ter regras correspondentes no CSS. Assim, JavaScript controla o estado da interface e CSS define sua aparência.
+
+| Recurso | Finalidade |
+|---|---|
+| `textContent` | Ler ou substituir o conteúdo textual |
+| `value` | Ler ou alterar o valor de um campo |
+| `classList.add()` / `remove()` | Adicionar ou remover classes |
+| `classList.toggle()` | Alternar uma classe, ou definir sua presença com um segundo argumento booleano |
+| `disabled` | Habilitar ou desabilitar um controle compatível |
+
+### 6.3. Criar elementos
+
+Para uma página que contém `<ul id="lista"></ul>`:
+
+```javascript
+const lista = document.querySelector("#lista");
+const item = document.createElement("li");
+
+item.textContent = "CSS responsivo";
+lista.append(item);
+```
+
+`createElement()` cria um elemento, mas não o insere automaticamente. `append()` o adiciona ao destino. `replaceChildren()` sem argumentos remove os filhos do elemento, o que será útil para reconstruir a lista.
+
+:::note Texto fornecido pelo usuário
+Use `textContent` para inserir texto digitado em campos. `innerHTML` interpreta uma string como HTML e pode introduzir conteúdo indesejado ou vulnerabilidades quando recebe dados não confiáveis. O exemplo desta aula não precisa interpretar HTML fornecido pelo usuário.
+:::
+
+## 7. Eventos: responder às ações do usuário
+
+Um evento informa que algo ocorreu, como um clique, uma alteração de campo ou o envio de um formulário. Registramos uma função para responder a ele com `addEventListener()`.
+
+```html
+<button id="botao" type="button">Mostrar orientação</button>
+<p id="orientacao" role="status"></p>
+```
+
+```javascript
+const botao = document.querySelector("#botao");
+const orientacao = document.querySelector("#orientacao");
+
+function mostrarOrientacao() {
+    orientacao.textContent = "Escolha uma oficina e consulte os horários.";
+}
+
+botao.addEventListener("click", mostrarOrientacao);
+```
+
+Passamos `mostrarOrientacao` sem parênteses para que o navegador a chame quando houver um clique. Escrever `mostrarOrientacao()` nesse lugar executaria a função imediatamente e passaria seu resultado.
+
+| Evento | Situação comum |
+|---|---|
+| `click` | Ativação de um botão |
+| `input` | Edição do valor de um campo |
+| `change` | Confirmação de uma alteração, conforme o controle |
+| `submit` | Envio de um formulário |
+
+Use elementos nativos: um `<button>` já oferece comportamento de teclado que uma `<div>` clicável não possui automaticamente. O atributo `role="status"` cria uma região cujas atualizações podem ser anunciadas por tecnologias assistivas sem deslocar o foco.
+
+## 8. Formulários e comportamento padrão
+
+Um formulário normalmente envia dados e pode provocar navegação. Em uma interação inteiramente local, podemos interceptar o evento `submit`:
+
+```html
+<form id="formulario">
+    <label for="nome">Seu nome</label>
+    <input id="nome" name="nome" required>
+    <button type="submit">Cumprimentar</button>
+</form>
+<p id="saudacao" role="status"></p>
+```
+
+```javascript
+const formulario = document.querySelector("#formulario");
+const campoNome = document.querySelector("#nome");
+const saudacao = document.querySelector("#saudacao");
+
+function cumprimentar(evento) {
+    evento.preventDefault();
+    const nome = campoNome.value.trim();
+
+    if (nome === "") {
+        saudacao.textContent = "Digite um nome que não seja apenas espaços.";
+        campoNome.focus();
+        return;
+    }
+
+    saudacao.textContent = `Olá, ${nome}!`;
+}
+
+formulario.addEventListener("submit", cumprimentar);
+```
+
+O navegador passa um objeto de evento à função. `preventDefault()` cancela a ação padrão desse envio; não recarrega a página nem salva os dados por conta própria. Escutar `submit` no formulário também contempla o envio por Enter nos campos, conforme o comportamento do formulário.
+
+A validação nativa, como `required`, acontece antes de um envio interativo válido disparar `submit`. Um campo preenchido apenas com espaços pode passar por `required`, por isso fazemos a verificação complementar com `trim()`.
+
+:::note Validação no frontend e no servidor
+Validação no navegador ajuda o usuário, mas pode ser contornada. Em uma aplicação real, o servidor também precisa validar os dados recebidos. Este exemplo é local e não envia informações a um servidor.
+:::
+
+## 9. Exemplo completo — Lista de interesses em oficinas
+
+Crie `interesses.html`, `interesses.css` e `interesses.js` na mesma pasta. A página permite adicionar nomes de oficinas a uma lista, mostrar a quantidade e limpar todos os itens. Não realiza inscrições reais.
+
+### 9.1. HTML
+
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minhas oficinas de interesse</title>
+    <link rel="stylesheet" href="interesses.css">
+    <script src="interesses.js" defer></script>
+</head>
+<body>
+    <main class="container">
+        <h1>Minhas oficinas de interesse</h1>
+        <p>Monte uma lista para organizar seus estudos. Os dados serão
+            apagados ao recarregar a página.</p>
+        <noscript>Ative o JavaScript para adicionar oficinas à lista.</noscript>
+
+        <form id="formulario" class="painel">
+            <label for="oficina">Nome da oficina</label>
+            <div class="linha">
+                <input id="oficina" name="oficina" type="text"
+                       required maxlength="80" aria-describedby="ajuda">
+                <button type="submit">Adicionar oficina</button>
+            </div>
+            <p id="ajuda">Digite até 80 caracteres, por exemplo: CSS responsivo.</p>
+        </form>
+
+        <p id="mensagem" class="mensagem" role="status"></p>
+
+        <section class="painel" aria-labelledby="titulo-lista">
+            <h2 id="titulo-lista">Lista de interesses</h2>
+            <p id="contador">Oficinas na lista: 0.</p>
+            <p id="estado-vazio">Nenhuma oficina adicionada.</p>
+            <ul id="lista"></ul>
+            <button id="limpar" type="button" disabled>Limpar lista</button>
+        </section>
+    </main>
+</body>
+</html>
+```
+
+### 9.2. CSS
+
+```css
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    line-height: 1.6;
+    color: #1e293b;
+    background-color: #f1f5f9;
+    overflow-wrap: anywhere;
+}
+
+.container {
+    width: min(100% - 2rem, 48rem);
+    margin-inline: auto;
+    padding-block: 2rem;
+}
+
+h1, h2 {
+    line-height: 1.2;
+}
+
+.painel {
+    padding: 1.25rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.75rem;
+    background-color: white;
+}
+
+label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: bold;
+}
+
+.linha {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+input, button {
+    font: inherit;
+    padding: 0.75rem;
+    border: 1px solid #64748b;
+    border-radius: 0.4rem;
+}
+
+input {
+    min-width: 0;
+    width: 100%;
+}
+
+button {
+    color: white;
+    background-color: #1e3a8a;
+    cursor: pointer;
+}
+
+button:disabled {
+    color: #334155;
+    background-color: #e2e8f0;
+    cursor: default;
+}
+
+input:focus-visible, button:focus-visible {
+    outline: 3px solid #92400e;
+    outline-offset: 3px;
+}
+
+.mensagem {
+    min-height: 1.6em;
+}
+
+.mensagem.erro {
+    color: #991b1b;
+}
+
+.mensagem.sucesso {
+    color: #166534;
+}
+
+li {
+    margin-bottom: 0.5rem;
+}
+
+@media (min-width: 36rem) {
+    .linha {
+        flex-direction: row;
+        align-items: stretch;
+    }
+
+    .linha input {
+        flex: 1;
+    }
+}
+```
+
+### 9.3. JavaScript
+
+```javascript
+const formulario = document.querySelector("#formulario");
+const campoOficina = document.querySelector("#oficina");
+const lista = document.querySelector("#lista");
+const contador = document.querySelector("#contador");
+const estadoVazio = document.querySelector("#estado-vazio");
+const mensagem = document.querySelector("#mensagem");
+const botaoLimpar = document.querySelector("#limpar");
+
+const oficinas = [];
+
+function mostrarMensagem(texto, erro) {
+    mensagem.textContent = texto;
+    mensagem.classList.toggle("erro", erro);
+    mensagem.classList.toggle("sucesso", !erro);
+}
+
+function atualizarLista() {
+    lista.replaceChildren();
+
+    for (const oficina of oficinas) {
+        const item = document.createElement("li");
+        item.textContent = oficina;
+        lista.append(item);
+    }
+
+    contador.textContent = `Oficinas na lista: ${oficinas.length}.`;
+    estadoVazio.hidden = oficinas.length > 0;
+    botaoLimpar.disabled = oficinas.length === 0;
+}
+
+function adicionarOficina(evento) {
+    evento.preventDefault();
+    const nome = campoOficina.value.trim();
+
+    if (nome === "") {
+        mostrarMensagem("Digite um nome que não seja apenas espaços.", true);
+        campoOficina.focus();
+        return;
+    }
+
+    if (oficinas.includes(nome)) {
+        mostrarMensagem("Essa oficina já está na lista.", true);
+        campoOficina.focus();
+        return;
+    }
+
+    oficinas.push(nome);
+    atualizarLista();
+    mostrarMensagem(`Oficina adicionada: ${nome}.`, false);
+    formulario.reset();
+    campoOficina.focus();
+}
+
+function limparLista() {
+    oficinas.length = 0;
+    atualizarLista();
+    mostrarMensagem("A lista de interesses foi limpa.", false);
+    campoOficina.focus();
+}
+
+formulario.addEventListener("submit", adicionarOficina);
+botaoLimpar.addEventListener("click", limparLista);
+
+atualizarLista();
+```
+
+### 9.4. Entendendo o fluxo
+
+1. O navegador lê o HTML e executa o arquivo com `defer`.
+2. O código seleciona os elementos, cria o array e registra os eventos.
+3. `atualizarLista()` apresenta o estado inicial.
+4. Ao enviar o formulário, `adicionarOficina()` lê e verifica o nome.
+5. Um nome válido é adicionado ao array, e a interface é atualizada.
+6. O formulário é limpo, e o foco volta ao campo para facilitar outra entrada.
+
+O array é o **estado** da lista: os dados que representam a situação atual. A função `atualizarLista()` faz o DOM refletir esses dados. Alterar um array comum não atualiza o HTML automaticamente.
+
+`includes()` verifica se o array já contém o nome. A comparação diferencia maiúsculas de minúsculas: “CSS” e “css” serão aceitos como entradas diferentes. `hidden` controla a apresentação da mensagem de lista vazia, e `disabled` impede acionar o botão de limpeza quando não há itens.
+
+`oficinas.length = 0` esvazia o mesmo array, sem reatribuir a variável declarada com `const`. Já `formulario.reset()` restaura os valores iniciais dos campos; ele não esvazia o array. Neste HTML, o valor inicial do campo é vazio.
+
+## 10. Prática guiada e depuração
+
+1. Abra `interesses.html` e confira se não há erros no Console.
+2. Adicione “HTML” e “CSS responsivo”. Verifique os itens, o contador e o botão de limpeza.
+3. Adicione outra oficina usando Enter no campo.
+4. Tente enviar o campo vazio. Observe a validação nativa de `required`.
+5. Digite apenas espaços. Compare a mensagem do JavaScript com a validação anterior.
+6. Repita exatamente um nome existente e depois altere suas letras maiúsculas. Explique os resultados.
+7. Digite `<strong>Teste</strong>` como nome. O texto deve aparecer literalmente, sem virar HTML.
+8. Limpe a lista. Confira o contador, a mensagem de lista vazia e o foco no campo.
+9. Recarregue a página após adicionar itens. Explique por que eles desaparecem.
+10. Teste uma janela estreita, zoom de 200% e navegação apenas com teclado.
+
+Para acompanhar a execução, adicione temporariamente `console.log(nome)` após a leitura do campo. Também é possível colocar um **breakpoint** nessa linha no painel de código-fonte do navegador e executar uma instrução por vez.
+
+| Problema | Causa a investigar |
+|---|---|
+| Script não executa | Caminho incorreto no `src` ou erro de sintaxe |
+| Erro ao acessar propriedade de `null` | Seletor incorreto ou elemento ainda inexistente |
+| Página recarrega no envio | Evento não registrado ou ausência de `preventDefault()` |
+| Função executa antes do clique | Uso de parênteses ao passá-la como listener |
+| Soma produz texto | Falta de conversão de um valor lido do campo |
+| Array mudou, mas a lista não | Falta de chamada à função que atualiza o DOM |
+
+## 11. Atividade proposta — Lista de tarefas de estudo
+
+Crie uma página para registrar tarefas de estudo. Use arquivos separados para HTML, CSS e JavaScript.
+
+1. Inclua um formulário com campo obrigatório e botão de adicionar.
+2. Armazene as tarefas em um array e apresente-as em uma lista no DOM.
+3. Rejeite entradas formadas apenas por espaços e duplicatas exatamente iguais.
+4. Mostre a quantidade de tarefas e uma mensagem quando a lista estiver vazia.
+5. Implemente um botão para limpar a lista, desabilitado quando não houver tarefas.
+6. Separe as funções de adicionar, limpar e atualizar a interface.
+7. Use `textContent`, eventos registrados com `addEventListener()` e foco visível.
+8. Mantenha o formulário utilizável em telas estreitas e pelo teclado.
+
+**Desafio opcional:** adicione um botão para remover somente a última tarefa. Pesquise o método `pop()` dos arrays e atualize a interface após a remoção.
+
+**Entrega:** arquivos HTML, CSS e JavaScript, acompanhados de uma explicação sobre o estado da lista, o evento `submit` e o motivo de os dados desaparecerem ao recarregar. Registre os resultados dos testes com campo vazio, espaços, duplicata, texto semelhante a HTML e limpeza.
+
+## 12. Questões de revisão
+
+1. Quais responsabilidades pertencem a HTML, CSS e JavaScript?
+2. Qual é o efeito de `defer` no script externo utilizado nesta aula?
+3. Qual a diferença entre `const` e `let`? Por que um array declarado com `const` pode mudar?
+4. Como `=`, `===` e `+` se comportam nos exemplos apresentados?
+5. Por que um valor de campo pode precisar de conversão antes de uma soma?
+6. Qual a diferença entre declarar e chamar uma função? O que faz `return`?
+7. Como arrays e objetos organizam dados de maneiras diferentes?
+8. O que é o DOM? O que `querySelector()` retorna quando não encontra um elemento?
+9. Por que usamos `textContent` para mostrar o texto digitado pelo usuário?
+10. Por que passamos uma função sem parênteses para `addEventListener()`?
+11. Qual é a vantagem de tratar `submit` no formulário em vez de apenas o clique do botão?
+12. O que `preventDefault()` cancela no exemplo?
+13. Por que a interface precisa ser atualizada depois que o array muda?
+14. Qual a diferença entre limpar o formulário e limpar o array?
+15. Por que a validação no frontend não substitui a validação no servidor?
