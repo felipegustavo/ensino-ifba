@@ -1,0 +1,136 @@
+---
+id: aula-16-chain-of-responsibility
+title: "Aula 16 — Chain of Responsibility"
+sidebar_label: "Aula 16 — Chain of Responsibility"
+sidebar_position: 16
+description: "Processamento em cadeia com Chain of Responsibility e exemplo em Java."
+---
+
+# Chain of Responsibility
+
+## 1. Problema: validar uma inscrição em etapas
+
+Antes de registrar uma inscrição em um curso, um sistema deve verificar se o nome foi informado, se o curso está aberto e se há vagas. Uma única rotina com todas as verificações pode crescer quando surgirem novas regras. Além disso, outras operações talvez precisem apenas de algumas dessas verificações.
+
+**Pergunta:** como organizar verificações independentes, interrompendo o processamento quando uma delas falhar?
+
+## 2. Intenção do padrão
+
+**Chain of Responsibility** é um padrão comportamental que encaminha uma solicitação por uma sequência de tratadores. Cada tratador decide como processá-la e se deve passá-la ao próximo. A cadeia pode ser montada com diferentes etapas e ordens.
+
+Neste exemplo, cada tratador valida uma condição e encaminha a inscrição somente se ela passar. Em outras variantes, um tratador pode resolver uma solicitação e encerrar a cadeia, ou processá-la e encaminhá-la para outros tratadores.
+
+## 3. Participantes
+
+| Papel | Participante no exemplo |
+|---|---|
+| Solicitação | `Inscricao` |
+| Tratador base | `Validador` |
+| Tratadores concretos | `ValidarNome`, `ValidarCursoAberto`, `ValidarVagas` |
+| Cliente e montagem | `ExemploChain` |
+
+```text
+Cliente --> ValidarNome --> ValidarCursoAberto --> ValidarVagas
+               |                  |                    |
+             falha              falha                resultado
+```
+
+## 4. Exemplo completo em Java
+
+Salve em `ExemploChain.java`. A cadeia apenas verifica dados simulados; ela não grava inscrições nem reserva vagas.
+
+```java
+class Inscricao {
+    final String nome;
+    final boolean cursoAberto;
+    final int vagas;
+
+    public Inscricao(String nome, boolean cursoAberto, int vagas) {
+        this.nome = nome;
+        this.cursoAberto = cursoAberto;
+        this.vagas = vagas;
+    }
+}
+
+abstract class Validador {
+    private Validador proximo;
+
+    public Validador ligar(Validador proximo) {
+        this.proximo = java.util.Objects.requireNonNull(proximo);
+        return proximo;
+    }
+
+    public final String validar(Inscricao inscricao) {
+        String erro = verificar(inscricao);
+        if (erro != null) return erro;
+        return proximo == null ? "Inscrição válida" : proximo.validar(inscricao);
+    }
+
+    protected abstract String verificar(Inscricao inscricao);
+}
+
+class ValidarNome extends Validador {
+    protected String verificar(Inscricao inscricao) {
+        return inscricao.nome == null || inscricao.nome.isBlank()
+                ? "Nome obrigatório" : null;
+    }
+}
+
+class ValidarCursoAberto extends Validador {
+    protected String verificar(Inscricao inscricao) {
+        return inscricao.cursoAberto ? null : "Curso fechado";
+    }
+}
+
+class ValidarVagas extends Validador {
+    protected String verificar(Inscricao inscricao) {
+        return inscricao.vagas > 0 ? null : "Sem vagas";
+    }
+}
+
+public class ExemploChain {
+    public static void main(String[] args) {
+        Validador primeiro = new ValidarNome();
+        primeiro.ligar(new ValidarCursoAberto()).ligar(new ValidarVagas());
+        System.out.println(primeiro.validar(new Inscricao("", true, 2)));
+        System.out.println(primeiro.validar(new Inscricao("Ana", false, 2)));
+        System.out.println(primeiro.validar(new Inscricao("Ana", true, 0)));
+        System.out.println(primeiro.validar(new Inscricao("Ana", true, 2)));
+    }
+}
+```
+
+Execute com um JDK 17 ou superior:
+
+```bash
+javac -encoding UTF-8 ExemploChain.java
+java ExemploChain
+```
+
+Saída:
+
+```text
+Nome obrigatório
+Curso fechado
+Sem vagas
+Inscrição válida
+```
+
+## 5. Acompanhe a colaboração
+
+1. O cliente cria e liga os validadores na ordem desejada. `ligar` retorna o próximo elemento, permitindo encadear a montagem.
+2. Cada solicitação começa em `ValidarNome`. O método base chama a verificação específica.
+3. Uma falha é devolvida imediatamente e as etapas seguintes não são executadas para aquela solicitação.
+4. Quando a etapa passa, o método encaminha a solicitação ao próximo validador. Se não houver próximo, retorna sucesso.
+
+A ordem determina qual erro aparece primeiro. Por exemplo, uma inscrição sem nome em um curso fechado retorna apenas `Nome obrigatório`. Não crie ciclos na montagem: uma cadeia cíclica pode provocar chamadas recursivas indefinidas. Em um sistema real, verificar vagas e efetivar a inscrição exigiria tratamento de concorrência e persistência.
+
+## 6. Quando utilizar?
+
+A cadeia é útil quando uma solicitação passa por etapas que podem variar ou quando diferentes tratadores podem atendê-la. Ela permite reorganizar verificações sem reunir todas em uma só classe, mas exige cuidado com a ordem e pode dificultar descobrir onde o processamento terminou. Para poucas regras fixas, condicionais simples podem ser suficientes.
+
+Strategy escolhe um algoritmo para o contexto executar; Chain of Responsibility encaminha a solicitação entre tratadores, que podem continuar ou interromper o processamento. Uma cadeia pode conter etapas que usem estratégias, se ambas as necessidades existirem.
+
+**Atividade:** acrescente uma verificação de idade mínima à inscrição e teste uma solicitação inválida e outra válida. Inverta a ordem de duas verificações e observe qual mensagem aparece quando ambas falham.
+
+**Referências:** [Chain of Responsibility — Refactoring.Guru](https://refactoring.guru/pt-br/design-patterns/chain-of-responsibility); GAMMA et al., *Padrões de projeto*, padrão Chain of Responsibility.

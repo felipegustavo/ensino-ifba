@@ -1,0 +1,140 @@
+---
+id: aula-13-observer
+title: "Aula 13 — Observer"
+sidebar_label: "Aula 13 — Observer"
+sidebar_position: 13
+description: "Notificação de interessados com Observer e exemplo em Java."
+---
+
+# Observer
+
+## 1. Problema: acompanhar a abertura de turmas
+
+Um portal acadêmico precisa informar estudantes e a secretaria quando as inscrições para uma turma são abertas. Se a classe da turma conhecer diretamente cada destinatário, toda nova forma de acompanhar a abertura exigirá alterações nela. Consultar a turma repetidamente também pode gerar verificações desnecessárias.
+
+**Pergunta:** como avisar vários interessados quando um evento ocorrer sem fazer a turma depender das classes concretas de cada um?
+
+## 2. Intenção do padrão
+
+**Observer** é um padrão comportamental que estabelece uma relação de assinatura: quando um publicador muda ou produz um evento, ele notifica os observadores inscritos. O publicador conhece um contrato comum, não as implementações concretas dos observadores.
+
+Os interessados podem ser inscritos e removidos durante a execução. A notificação pode levar dados do evento, como no exemplo abaixo, ou permitir que o observador consulte o publicador. O padrão não exige envio pela rede nem execução assíncrona.
+
+## 3. Participantes
+
+| Papel | Participante no exemplo |
+|---|---|
+| Publicador ou sujeito | `Turma` |
+| Interface do observador | `Observador` |
+| Observadores concretos | `Estudante`, `Secretaria` |
+| Cliente e montagem | `ExemploObserver` |
+
+```text
+Turma --> lista de Observador
+                    ^
+                    +-- Estudante
+                    +-- Secretaria
+```
+
+## 4. Exemplo completo em Java
+
+Salve em `ExemploObserver.java`. As mensagens são impressas no console; não são enviados e-mails.
+
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+interface Observador {
+    void atualizar(String nomeTurma);
+}
+
+class Turma {
+    private final String nome;
+    private final List<Observador> observadores = new ArrayList<>();
+
+    public Turma(String nome) {
+        this.nome = nome;
+    }
+
+    public void inscrever(Observador observador) {
+        observadores.add(observador);
+    }
+
+    public void remover(Observador observador) {
+        observadores.remove(observador);
+    }
+
+    public void abrirInscricoes() {
+        System.out.println("Inscrições abertas: " + nome);
+        for (Observador observador : new ArrayList<>(observadores)) {
+            observador.atualizar(nome);
+        }
+    }
+}
+
+class Estudante implements Observador {
+    private final String nome;
+
+    public Estudante(String nome) {
+        this.nome = nome;
+    }
+
+    @Override
+    public void atualizar(String nomeTurma) {
+        System.out.println(nome + " foi avisado sobre " + nomeTurma);
+    }
+}
+
+class Secretaria implements Observador {
+    @Override
+    public void atualizar(String nomeTurma) {
+        System.out.println("Secretaria registrou abertura de " + nomeTurma);
+    }
+}
+
+public class ExemploObserver {
+    public static void main(String[] args) {
+        Turma turma = new Turma("Programação Web");
+        Observador ana = new Estudante("Ana");
+        turma.inscrever(ana);
+        turma.inscrever(new Secretaria());
+        turma.abrirInscricoes();
+        turma.remover(ana);
+        turma.abrirInscricoes();
+    }
+}
+```
+
+Execute com um JDK 17 ou superior:
+
+```bash
+javac -encoding UTF-8 ExemploObserver.java
+java ExemploObserver
+```
+
+Saída:
+
+```text
+Inscrições abertas: Programação Web
+Ana foi avisado sobre Programação Web
+Secretaria registrou abertura de Programação Web
+Inscrições abertas: Programação Web
+Secretaria registrou abertura de Programação Web
+```
+
+## 5. Acompanhe a colaboração
+
+1. O cliente cria a turma e inscreve dois observadores.
+2. Ao abrir as inscrições, a turma percorre os inscritos e chama `atualizar`, passando o nome da turma.
+3. Cada observador reage à sua maneira. A turma não precisa conhecer suas classes concretas.
+4. Depois da remoção de Ana, apenas a secretaria recebe a segunda notificação.
+
+A cópia da lista permite que um observador altere as inscrições durante a notificação sem modificar a lista que está sendo percorrida. A alteração vale para notificações posteriores. Este exemplo aceita inscrições duplicadas e chama os observadores de forma síncrona; uma exceção interrompe o percurso. Uma aplicação real deve definir como lidar com duplicatas, falhas e concorrência.
+
+## 6. Quando utilizar?
+
+Use Observer quando uma mudança precisa ser comunicada a interessados variáveis e o publicador não deve depender das classes concretas deles. Ele facilita acrescentar novos observadores, mas pode dificultar o rastreamento dos efeitos de uma mudança e manter objetos inscritos por mais tempo que o necessário. Para uma única reação fixa, uma chamada direta pode ser suficiente.
+
+**Atividade:** crie um observador que conte quantas vezes recebeu a notificação. Inscreva-o, abra as inscrições duas vezes e confira o contador. Depois, remova-o e verifique que o contador não aumenta.
+
+**Referências:** [Observer — Refactoring.Guru](https://refactoring.guru/pt-br/design-patterns/observer); GAMMA et al., *Padrões de projeto*, padrão Observer.

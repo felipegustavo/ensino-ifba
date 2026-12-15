@@ -1,0 +1,140 @@
+---
+id: aula-15-mediator
+title: "Aula 15 — Mediator"
+sidebar_label: "Aula 15 — Mediator"
+sidebar_position: 15
+description: "Coordenação de componentes com Mediator e exemplo em Java."
+---
+
+# Mediator
+
+## 1. Problema: coordenar um formulário
+
+Em um formulário de inscrição, o botão de envio deve ser habilitado somente quando o nome estiver preenchido e o termo de participação estiver aceito. Se cada campo conhecer e atualizar diretamente os demais, novas regras podem espalhar dependências entre os componentes.
+
+**Pergunta:** como coordenar os campos e o botão sem que cada componente precise conhecer os outros?
+
+## 2. Intenção do padrão
+
+**Mediator** é um padrão comportamental que concentra a comunicação e as regras de colaboração entre objetos em um mediador. Os componentes comunicam seus eventos ao mediador, que decide como os demais devem reagir. Assim, eles não precisam se referir diretamente uns aos outros.
+
+O mediador pode depender dos componentes que coordena; a redução de dependências ocorre entre os componentes. Uma interface de mediador permite que os componentes sejam usados com outras implementações da mesma colaboração.
+
+## 3. Participantes
+
+| Papel | Participante no exemplo |
+|---|---|
+| Interface do mediador | `Mediador` |
+| Mediador concreto | `Formulario` |
+| Componentes | `CampoNome`, `Termo`, `Botao` |
+| Cliente e montagem | `ExemploMediator` |
+
+```text
+CampoNome -- evento --> Mediador <-- evento -- Termo
+                           ^
+                       Formulario --> Botao
+```
+
+## 4. Exemplo completo em Java
+
+O exemplo simula um formulário no console, sem biblioteca gráfica. Salve em `ExemploMediator.java`:
+
+```java
+interface Mediador {
+    void alterado();
+}
+
+class CampoNome {
+    private final Mediador mediador;
+    private String valor = "";
+
+    public CampoNome(Mediador mediador) { this.mediador = mediador; }
+    public String getValor() { return valor; }
+    public void preencher(String valor) {
+        this.valor = java.util.Objects.requireNonNull(valor);
+        mediador.alterado();
+    }
+}
+
+class Termo {
+    private final Mediador mediador;
+    private boolean aceito;
+
+    public Termo(Mediador mediador) { this.mediador = mediador; }
+    public boolean isAceito() { return aceito; }
+    public void definirAceito(boolean aceito) {
+        this.aceito = aceito;
+        mediador.alterado();
+    }
+}
+
+class Botao {
+    private boolean habilitado;
+    public void definirHabilitado(boolean habilitado) {
+        this.habilitado = habilitado;
+    }
+    public void exibirEstado() {
+        System.out.println("Botão habilitado: " + habilitado);
+    }
+}
+
+class Formulario implements Mediador {
+    final CampoNome nome = new CampoNome(this);
+    final Termo termo = new Termo(this);
+    final Botao botao = new Botao();
+
+    @Override
+    public void alterado() {
+        boolean valido = !nome.getValor().isBlank() && termo.isAceito();
+        botao.definirHabilitado(valido);
+    }
+}
+
+public class ExemploMediator {
+    public static void main(String[] args) {
+        Formulario formulario = new Formulario();
+        formulario.botao.exibirEstado();
+        formulario.nome.preencher("Ana");
+        formulario.botao.exibirEstado();
+        formulario.termo.definirAceito(true);
+        formulario.botao.exibirEstado();
+        formulario.nome.preencher("  ");
+        formulario.botao.exibirEstado();
+    }
+}
+```
+
+Execute com um JDK 17 ou superior:
+
+```bash
+javac -encoding UTF-8 ExemploMediator.java
+java ExemploMediator
+```
+
+Saída:
+
+```text
+Botão habilitado: false
+Botão habilitado: false
+Botão habilitado: true
+Botão habilitado: false
+```
+
+## 5. Acompanhe a colaboração
+
+1. O formulário cria os componentes e fornece a si mesmo como mediador aos que produzem eventos. O botão começa desabilitado.
+2. Ao preencher o nome, `CampoNome` comunica a alteração ao mediador, sem conhecer o termo ou o botão.
+3. O formulário verifica os valores dos dois componentes e atualiza o botão. O nome sozinho não satisfaz a regra.
+4. A aceitação do termo gera outra notificação; com as duas condições atendidas, o botão é habilitado. Limpar o nome o desabilita novamente.
+
+Aqui o mediador recebe um aviso genérico e consulta os componentes. Outros mediadores podem receber a origem e o tipo do evento. A regra de habilitação não substitui a validação dos dados no momento de processar uma inscrição real.
+
+## 6. Quando utilizar?
+
+Mediator ajuda quando vários objetos colaboram de maneira complexa e suas referências cruzadas dificultam a manutenção ou a reutilização. Em troca, o mediador pode acumular muitas responsabilidades; se isso ocorrer, considere dividir a colaboração em partes coesas.
+
+Observer comunica eventos a interessados inscritos, enquanto Mediator coordena a interação entre componentes. Um mediador pode usar Observer para receber eventos, mas os padrões têm intenções diferentes.
+
+**Atividade:** acrescente um campo de e-mail e faça o botão exigir também que ele contenha `@`. Verifique a habilitação e a desabilitação. Explique quais componentes conhecem o novo campo.
+
+**Referências:** [Mediator — Refactoring.Guru](https://refactoring.guru/pt-br/design-patterns/mediator); GAMMA et al., *Padrões de projeto*, padrão Mediator.

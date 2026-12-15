@@ -1,0 +1,128 @@
+---
+id: aula-14-strategy
+title: "Aula 14 — Strategy"
+sidebar_label: "Aula 14 — Strategy"
+sidebar_position: 14
+description: "Algoritmos intercambiáveis com Strategy e exemplo em Java."
+---
+
+# Strategy
+
+## 1. Problema: calcular descontos diferentes
+
+Uma livraria acadêmica aplica descontos conforme a campanha: em alguns momentos não há desconto; em outros, estudantes recebem 10% ou pedidos acima de um valor recebem um desconto fixo. Colocar todas as regras em condicionais dentro do pedido faz com que cada nova campanha altere a mesma classe.
+
+**Pergunta:** como variar o cálculo sem fazer o pedido implementar todas as regras de desconto?
+
+## 2. Intenção do padrão
+
+**Strategy** é um padrão comportamental que encapsula uma família de algoritmos em objetos intercambiáveis. Um contexto mantém uma referência ao contrato de estratégia e delega a ela a operação que pode variar. O cliente escolhe e fornece a estratégia; ela também pode ser substituída durante a execução.
+
+No exemplo, o contexto trabalha com valores em centavos para evitar imprecisões de ponto flutuante em valores monetários. As regras são simplificadas para ilustrar o padrão.
+
+## 3. Participantes
+
+| Papel | Participante no exemplo |
+|---|---|
+| Contexto | `Pedido` |
+| Interface da estratégia | `Desconto` |
+| Estratégias concretas | `SemDesconto`, `DescontoEstudante`, `DescontoPorValor` |
+| Cliente e seleção | `ExemploStrategy` |
+
+```text
+Pedido --> Desconto
+              ^
+              +-- SemDesconto
+              +-- DescontoEstudante
+              +-- DescontoPorValor
+```
+
+## 4. Exemplo completo em Java
+
+Salve em `ExemploStrategy.java`:
+
+```java
+interface Desconto {
+    long calcular(long subtotalCentavos);
+}
+
+class SemDesconto implements Desconto {
+    public long calcular(long subtotalCentavos) {
+        return 0;
+    }
+}
+
+class DescontoEstudante implements Desconto {
+    public long calcular(long subtotalCentavos) {
+        return subtotalCentavos / 10;
+    }
+}
+
+class DescontoPorValor implements Desconto {
+    public long calcular(long subtotalCentavos) {
+        return subtotalCentavos >= 10000 ? 1500 : 0;
+    }
+}
+
+class Pedido {
+    private final long subtotalCentavos;
+    private Desconto desconto;
+
+    public Pedido(long subtotalCentavos, Desconto desconto) {
+        if (subtotalCentavos < 0) throw new IllegalArgumentException("Subtotal inválido");
+        this.subtotalCentavos = subtotalCentavos;
+        definirDesconto(desconto);
+    }
+
+    public void definirDesconto(Desconto desconto) {
+        this.desconto = java.util.Objects.requireNonNull(desconto);
+    }
+
+    public long totalCentavos() {
+        return subtotalCentavos - desconto.calcular(subtotalCentavos);
+    }
+}
+
+public class ExemploStrategy {
+    public static void main(String[] args) {
+        Pedido pedido = new Pedido(12000, new SemDesconto());
+        System.out.println("Sem desconto: " + pedido.totalCentavos() + " centavos");
+        pedido.definirDesconto(new DescontoEstudante());
+        System.out.println("Estudante: " + pedido.totalCentavos() + " centavos");
+        pedido.definirDesconto(new DescontoPorValor());
+        System.out.println("Por valor: " + pedido.totalCentavos() + " centavos");
+    }
+}
+```
+
+Execute com um JDK 17 ou superior:
+
+```bash
+javac -encoding UTF-8 ExemploStrategy.java
+java ExemploStrategy
+```
+
+Saída:
+
+```text
+Sem desconto: 12000 centavos
+Estudante: 10800 centavos
+Por valor: 10500 centavos
+```
+
+## 5. Acompanhe a colaboração
+
+1. O cliente cria um pedido de 12.000 centavos com `SemDesconto`.
+2. `totalCentavos` delega o cálculo à estratégia e subtrai o resultado do subtotal.
+3. O cliente troca a estratégia por `DescontoEstudante`: o mesmo pedido passa a calcular 10% de desconto.
+4. Com `DescontoPorValor`, a regra verifica o limite e aplica 1.500 centavos de desconto.
+
+O contexto não decide qual desconto é adequado. A seleção continua sendo responsabilidade do cliente, que deve conhecer as regras de elegibilidade. O cálculo de 10% usa divisão inteira e descarta frações de centavo; uma aplicação real deve definir explicitamente arredondamento e limites. Cada estratégia deve respeitar o contrato e não retornar desconto negativo ou superior ao subtotal.
+
+## 6. Quando utilizar?
+
+Strategy é útil quando há algoritmos alternativos para a mesma tarefa e queremos escolhê-los independentemente do contexto. Acrescentar uma estratégia não exige modificar `Pedido`, embora o ponto de seleção precise conhecê-la. O custo é criar mais tipos e fazer o cliente selecionar a alternativa correta. Se existe uma única regra estável, uma implementação direta pode ser mais clara.
+
+**Atividade:** implemente uma estratégia que conceda 5% de desconto somente a pedidos de pelo menos 5.000 centavos. Teste valores abaixo e acima do limite e explique onde a estratégia é escolhida.
+
+**Referências:** [Strategy — Refactoring.Guru](https://refactoring.guru/pt-br/design-patterns/strategy); GAMMA et al., *Padrões de projeto*, padrão Strategy.

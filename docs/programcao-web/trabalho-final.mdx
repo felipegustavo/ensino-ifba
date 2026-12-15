@@ -1,0 +1,86 @@
+---
+title: "Trabalho de Programação Web"
+sidebar_label: "Trabalho de Programação Web"
+sidebar_position: 20
+description: "Especificação do projeto de desenvolvimento de um sistema web com Spring Boot."
+---
+
+# Trabalho de Programação Web
+
+## Objetivo
+
+Desenvolver um sistema web funcional que resolva um problema de um domínio escolhido pela equipe. O projeto deve integrar uma interface responsiva, um backend em Spring Boot, persistência em banco de dados e controle de acesso com Spring Security.
+
+O trabalho pode ser realizado **individualmente, em dupla ou em trio**. Cada equipe deve escolher um tema e definir as funcionalidades necessárias para o seu sistema. Exemplos de temas incluem gestão de eventos, biblioteca, controle de estoque e agendamento de serviços.
+
+## Requisitos do sistema
+
+### Interface
+
+- Desenvolver um frontend que permita utilizar as funcionalidades do sistema e apresente os dados de forma clara.
+- Criar páginas responsivas, adaptadas a telas de diferentes tamanhos, como as de celulares e computadores.
+- Disponibilizar formulários e mensagens que orientem o usuário durante as operações.
+- Integrar a interface ao backend. A equipe pode utilizar Thymeleaf, conforme estudado na disciplina, ou outra tecnologia de frontend.
+
+### Backend e dados
+
+- Desenvolver o backend com **Java e Spring Boot**.
+- Utilizar um banco de dados para armazenar os dados de forma persistente.
+- Modelar pelo menos **quatro entidades** pertinentes ao problema escolhido. As entidades devem representar conceitos distintos do domínio e seus relacionamentos devem fazer sentido para o sistema.
+- Implementar operações de **cadastro, consulta, atualização e exclusão (CRUD)** para as entidades do sistema, respeitando as regras de negócio e os relacionamentos definidos.
+- Validar os dados recebidos e tratar situações de erro, como dados inválidos ou registros inexistentes.
+
+### Segurança
+
+- Utilizar **Spring Security** para autenticação e controle de acesso.
+- Implementar login e logout e proteger as funcionalidades que exigem autenticação.
+- Definir permissões de acesso adequadas ao sistema e impedir que usuários sem permissão acessem recursos protegidos, inclusive por acesso direto à URL.
+- Armazenar senhas de forma segura, utilizando um codificador de senhas, e não incluir senhas ou credenciais reais no código-fonte.
+
+## Entrega
+
+A entrega consiste em um **vídeo de apresentação publicado no YouTube**. O vídeo pode ser público ou não listado, mas deve estar acessível para avaliação. A equipe deve encaminhar o link conforme as orientações e prazos a serem passados pelo professor.
+
+Na descrição do vídeo, informe os nomes dos integrantes e inclua o link para o código-fonte do projeto em um repositório acessível para avaliação. O repositório deve conter instruções para configurar o banco de dados e executar o sistema, incluindo as versões e dependências necessárias. Caso seja preciso criar um usuário para testar a aplicação, explique como fazê-lo ou forneça credenciais de teste, sem expor credenciais reais.
+
+### Conteúdo da apresentação
+
+O vídeo deve apresentar, de forma clara:
+
+1. Os integrantes, o tema, o problema abordado e o objetivo do sistema.
+2. As entidades e os principais relacionamentos do modelo de dados.
+3. O sistema em funcionamento, demonstrando as operações de CRUD e as principais regras de negócio.
+4. A interface em pelo menos dois tamanhos de tela, incluindo uma visualização para celular.
+5. O login, o logout e uma tentativa de acesso sem a permissão necessária.
+6. A organização do código e as principais decisões de implementação.
+
+## Avaliação
+
+O trabalho vale **10,0 pontos**, distribuídos da seguinte forma:
+
+| Critério | Pontos | O que será avaliado |
+|---|---:|---|
+| Corretude e requisitos | 6,0 | Funcionamento do sistema e atendimento aos requisitos, conforme a distribuição abaixo. |
+| Complexidade | 3,0 | Relevância e diversidade das funcionalidades, relacionamentos entre entidades e regras de negócio implementadas. |
+| Organização do código | 1,0 | Clareza, legibilidade, nomes, separação de responsabilidades e instruções para executar o projeto. |
+
+Os **6,0 pontos de corretude e requisitos** serão distribuídos assim:
+
+| Aspecto | Pontos | O que será avaliado |
+|---|---:|---|
+| Operações de CRUD | 2,0 | Cadastro, consulta, atualização e exclusão funcionando, com validações e tratamento de erros. |
+| Banco de dados e entidades | 1,0 | Persistência dos dados, presença de pelo menos quatro entidades pertinentes e relacionamentos coerentes. |
+| Integração | 1,0 | Comunicação e funcionamento conjunto do frontend, backend e banco de dados. |
+| Responsividade | 1,0 | Adaptação e uso da interface em diferentes tamanhos de tela. |
+| Segurança | 1,0 | Uso do Spring Security, autenticação, logout, controle de acesso e armazenamento seguro de senhas. |
+
+Na avaliação da complexidade, serão consideradas as funcionalidades **implementadas e demonstradas**. Uma funcionalidade pode demonstrar complexidade de modelagem e, ao mesmo tempo, perder pontos em corretude caso apresente falhas.
+
+## Lista de verificação
+
+- [ ] A equipe tem até três integrantes e o sistema possui um tema definido.
+- [ ] A interface é responsiva e está integrada ao backend em Spring Boot.
+- [ ] O sistema utiliza banco de dados, possui pelo menos quatro entidades e implementa suas operações de CRUD.
+- [ ] A autenticação e o controle de acesso usam Spring Security.
+- [ ] O vídeo demonstra o sistema, a responsividade, a segurança e a organização do código.
+- [ ] O vídeo e o repositório estão acessíveis, e o projeto contém instruções de execução.
