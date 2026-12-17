@@ -1,0 +1,51 @@
+---
+title: Trabalho final
+sidebar_label: Trabalho final
+sidebar_position: 20
+description: Orientações para o trabalho final da disciplina de Padrões de Projeto.
+---
+
+# Trabalho final — Sistema de gerenciamento de pedidos
+
+O trabalho final é **individual**. Cada estudante deverá desenvolver **do zero**, em Java, um sistema de gerenciamento de pedidos para uma pequena loja, aplicando os princípios e padrões de projeto estudados na disciplina.
+
+O sistema pode funcionar pelo console e manter os dados em memória. Não é obrigatório utilizar interface gráfica, banco de dados ou frameworks. Pagamentos, entregas e notificações podem ser simulados.
+
+## Funcionalidades mínimas
+
+O sistema deve permitir:
+
+1. Cadastrar e consultar produtos com nome e preço.
+2. Criar pedidos com um ou mais produtos e suas quantidades.
+3. Calcular o valor total do pedido, considerando desconto e frete.
+4. Validar os dados antes da confirmação do pedido.
+5. Alterar e consultar o estado de um pedido.
+6. Registrar notificações quando ocorrerem mudanças relevantes em um pedido.
+7. Consultar os pedidos cadastrados.
+
+## Padrões de projeto
+
+A implementação deve utilizar **pelo menos cinco padrões distintos**, respeitando a seguinte distribuição:
+
+| Categoria | Quantidade mínima | Exemplos estudados |
+| --- | ---: | --- |
+| Criacional | 1 | Factory Method, Abstract Factory, Builder e Singleton |
+| Estrutural | 2 | Adapter, Facade, Decorator e Proxy |
+| Comportamental | 2 | Strategy, Observer, Mediator e Chain of Responsibility |
+
+Os padrões devem ser escolhidos de acordo com as necessidades do sistema. Por exemplo, Strategy pode ser usado para diferentes políticas de desconto, e Observer para comunicar mudanças no estado de um pedido. Esses são apenas exemplos: cabe ao estudante decidir como aplicar os padrões e justificar suas escolhas.
+
+Além dos padrões, procure aplicar os princípios SOLID e organizar o código com responsabilidades bem definidas, alta coesão e baixo acoplamento.
+
+## Entrega
+
+Entregue os seguintes itens:
+
+- **Código-fonte** do sistema, acompanhado de instruções para compilação e execução.
+- **Breve relatório**, identificando cada padrão utilizado e explicando **por que foi escolhido e como foi aplicado** no sistema. Indique as principais classes envolvidas e o problema que cada padrão ajuda a resolver.
+
+O link do formulário para envio do código e do relatório será disponibilizado posteriormente nesta página.
+
+## Critérios de avaliação
+
+Serão considerados o atendimento às funcionalidades, o funcionamento do sistema, a organização e a qualidade do código, a aplicação dos padrões nas quantidades exigidas e a clareza das justificativas apresentadas no relatório.
